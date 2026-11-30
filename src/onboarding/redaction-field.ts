@@ -32,6 +32,8 @@ const GAP = 12;
 const SECRET_EVERY = 5;
 const LENS_RADIUS = 150;
 const EASE = 0.12;
+/** Close enough to the target that further easing is invisible, so the frame loop can stop. */
+const SETTLED = 0.005;
 const DOT_SPACING = 4;
 const DOT_SIZE = 2;
 const BAR_HEIGHT = 18;
@@ -56,11 +58,18 @@ export interface FieldColors {
   readonly bar: string;
 }
 
+/**
+ * Renders on demand: a frame is drawn only while the pointer moves or a fragment is still fading,
+ * so an idle setup page costs no CPU. Plain words never change, so they are drawn once into a
+ * cached layer and copied in; only the private fragments are redrawn per frame.
+ */
 export class RedactionField {
   private readonly context: CanvasRenderingContext2D;
-  private fragments: Fragment[] = [];
+  private readonly wordsLayer = document.createElement('canvas');
+  private secrets: Fragment[] = [];
   private pointer: { x: number; y: number } | null = null;
   private redactAllUntil = 0;
+  private frameRequested = false;
   private readonly calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   constructor(
@@ -75,29 +84,47 @@ export class RedactionField {
   start(): void {
     this.layout();
     addEventListener('resize', () => this.layout());
-    addEventListener('pointermove', (e) => (this.pointer = { x: e.clientX, y: e.clientY }));
-    document.addEventListener('pointerleave', () => (this.pointer = null));
-    requestAnimationFrame((t) => this.frame(t));
+    addEventListener('pointermove', (e) => {
+      this.pointer = { x: e.clientX, y: e.clientY };
+      this.requestFrame();
+    });
+    document.addEventListener('pointerleave', () => {
+      this.pointer = null;
+      this.requestFrame();
+    });
   }
 
-  /** Called when the system theme changes; the next frame uses the new colours. */
+  /** Called when the system theme changes. */
   setColors(colors: FieldColors): void {
     this.colors = colors;
+    this.layout();
   }
 
   /** Redacts every private fragment for a moment, as a response to the user turning protection on. */
   redactAll(): void {
     this.redactAllUntil = performance.now() + REDACT_ALL_MS;
+    this.requestFrame();
   }
 
   private layout(): void {
     const ratio = devicePixelRatio || 1;
-    this.canvas.width = innerWidth * ratio;
-    this.canvas.height = innerHeight * ratio;
-    this.context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    this.context.font = FONT;
-    this.context.textBaseline = 'middle';
-    this.fragments = this.fill(innerWidth, innerHeight);
+    for (const canvas of [this.canvas, this.wordsLayer]) {
+      canvas.width = innerWidth * ratio;
+      canvas.height = innerHeight * ratio;
+    }
+    const words = this.wordsLayer.getContext('2d');
+    if (!words) throw new Error('Canvas 2D is not available.');
+    for (const ctx of [this.context, words]) {
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.font = FONT;
+      ctx.textBaseline = 'middle';
+    }
+
+    const fragments = this.fill(innerWidth, innerHeight);
+    this.secrets = fragments.filter((f) => f.sensitive);
+    words.fillStyle = this.colors.text;
+    for (const f of fragments) if (!f.sensitive) words.fillText(f.text, f.x, f.y);
+    this.requestFrame();
   }
 
   /** Deterministic fill so the wall looks the same on every load. */
@@ -128,20 +155,31 @@ export class RedactionField {
     return dots;
   }
 
-  private frame(time: number): void {
-    const ctx = this.context;
-    ctx.clearRect(0, 0, innerWidth, innerHeight);
-    const redactAll = time < this.redactAllUntil;
-    for (const f of this.fragments) {
-      const target = this.targetCover(f, redactAll);
-      f.cover = this.calm ? target : f.cover + (target - f.cover) * EASE;
-      this.draw(f);
-    }
+  private requestFrame(): void {
+    if (this.frameRequested) return;
+    this.frameRequested = true;
     requestAnimationFrame((t) => this.frame(t));
   }
 
+  private frame(time: number): void {
+    this.frameRequested = false;
+    const ctx = this.context;
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    ctx.drawImage(this.wordsLayer, 0, 0, innerWidth, innerHeight);
+
+    const redactAll = time < this.redactAllUntil;
+    let settling = redactAll;
+    for (const f of this.secrets) {
+      const target = this.targetCover(f, redactAll);
+      const eased = f.cover + (target - f.cover) * EASE;
+      f.cover = this.calm || Math.abs(target - eased) < SETTLED ? target : eased;
+      if (f.cover !== target) settling = true;
+      this.draw(f);
+    }
+    if (settling) this.requestFrame();
+  }
+
   private targetCover(f: Fragment, redactAll: boolean): number {
-    if (!f.sensitive) return 0;
     if (redactAll) return 1;
     if (!this.pointer) return 0;
     const dx = Math.max(f.x - this.pointer.x, 0, this.pointer.x - (f.x + f.width));
@@ -152,7 +190,7 @@ export class RedactionField {
   private draw(f: Fragment): void {
     const ctx = this.context;
     ctx.globalAlpha = 1 - f.cover;
-    ctx.fillStyle = f.sensitive ? this.colors.secret : this.colors.text;
+    ctx.fillStyle = this.colors.secret;
     ctx.fillText(f.text, f.x, f.y);
     ctx.globalAlpha = 1;
     if (f.cover < 0.01) return;

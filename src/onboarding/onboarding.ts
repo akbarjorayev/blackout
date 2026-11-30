@@ -22,7 +22,8 @@ class OnboardingPage {
       this.show('🔒 On-device protection is on. Open gemini.google.com and try it.', 'ok');
     } catch (e) {
       this.button.disabled = false;
-      this.show(`Gemini Nano isn't available here (${errorMessage(e)}). Blackout will run in regex-only mode. See README for chrome://flags setup.`, 'error');
+      const chromeSays = await describeChromeAvailability();
+      this.show(`Gemini Nano isn't available here (${errorMessage(e)}; Chrome says: ${chromeSays}). Blackout will run in regex-only mode. See README for chrome://flags setup.`, 'error');
     }
   }
 
@@ -32,7 +33,18 @@ class OnboardingPage {
   }
 }
 
-const element = <T extends HTMLElement>(id: string): T => {
+/** Asks the Prompt API directly, so a setup failure names its real cause (missing API vs. ineligible device). */
+async function describeChromeAvailability(): Promise<string> {
+  const api = (globalThis as { LanguageModel?: { availability(): Promise<string> } }).LanguageModel;
+  if (!api) return 'LanguageModel API missing (enable chrome://flags/#prompt-api-for-gemini-nano)';
+  try {
+    return `availability() = "${await api.availability()}"`;
+  } catch (e) {
+    return `availability() threw: ${errorMessage(e)}`;
+  }
+}
+
+const element =<T extends HTMLElement>(id: string): T => {
   const found = document.getElementById(id);
   if (!found) throw new Error(`Onboarding markup is missing #${id}`);
   return found as T;

@@ -24,7 +24,23 @@ export class PlaceholderVault {
 
   /** Puts the real values back. Unknown placeholders (ones the AI invented) are left as they are. */
   unmask(text: string): string {
-    return text.replace(PLACEHOLDER_PATTERN, (whole, token: string) => this.valueByToken.get(token) ?? whole);
+    return this.unmaskWithSpans(text).text;
+  }
+
+  /** Like unmask, plus where each restored value sits in the result (for highlighting it). */
+  unmaskWithSpans(text: string): { text: string; restoredSpans: { start: number; end: number }[] } {
+    const restoredSpans: { start: number; end: number }[] = [];
+    let result = '';
+    let cursor = 0;
+    for (const match of text.matchAll(PLACEHOLDER_PATTERN)) {
+      const value = this.valueByToken.get(match[1]);
+      if (value === undefined) continue;
+      result += text.slice(cursor, match.index);
+      restoredSpans.push({ start: result.length, end: result.length + value.length });
+      result += value;
+      cursor = match.index + match[0].length;
+    }
+    return { text: result + text.slice(cursor), restoredSpans };
   }
 
   containsPlaceholder(text: string): boolean {

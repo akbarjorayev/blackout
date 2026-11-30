@@ -40,6 +40,8 @@ export class GeminiPage {
         const button = document.querySelector<HTMLButtonElement>(SELECTORS.sendButton);
         if (!button) return reject(new Error('Blackout could not find Gemini\'s send button.'));
         button.click();
+        // selectAll in replacePrompt would otherwise leave a stray selection on the sent message.
+        window.getSelection()?.removeAllRanges();
         resolve();
       }),
     );

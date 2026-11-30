@@ -17,3 +17,6 @@ Thumbs.db
 .vscode/
 .idea/
 .claude/settings.local.json
+
+# Private planning notes
+plan.md

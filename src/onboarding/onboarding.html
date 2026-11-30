@@ -9,87 +9,62 @@
         --paper: #ffffff;
         --ink: #17123d;
         --indigo: #2e2391;
-        --muted: #5e5a7a;
+        --muted: #6e6a8c;
         --rule: #dcd9ee;
         --restored: #1e7f55;
         --error: #a3301c;
       }
       * { box-sizing: border-box; }
-      body { margin: 0; background: var(--paper); color: var(--ink);
-             font: 17px/1.6 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
-      main { max-width: 640px; margin: 0 auto; padding: 56px 24px 64px; }
+      html, body { height: 100%; margin: 0; overflow: hidden; }
+      body { background: var(--paper); color: var(--ink); font: 17px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
 
-      .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 56px; font-weight: 650; font-size: 19px; }
-      .brand img { width: 36px; height: 36px; }
+      #field { position: fixed; inset: 0; width: 100%; height: 100%; }
+      /* Clears the text wall behind the centre so the setup reads first. */
+      .veil { position: fixed; inset: 0; pointer-events: none;
+              background: radial-gradient(ellipse 44% 52% at 50% 50%, #fff 55%, rgba(255, 255, 255, 0) 100%); }
 
-      h1 { font: 700 clamp(36px, 6vw, 52px)/1.04 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
-           letter-spacing: -0.03em; margin: 0 0 18px; max-width: 12em; }
-      .lede { color: var(--muted); margin: 0 0 40px; max-width: 34em; }
+      .stage { position: relative; height: 100%; display: grid; place-items: center; text-align: center; padding: 24px; pointer-events: none; }
+      .center { pointer-events: auto; width: min(760px, 100%); }
 
-      /* The specimen: the one loud element on the page. */
-      .specimen { margin: 0 0 48px; }
-      .prompt { border: 1.5px solid var(--ink); border-radius: 14px; padding: 20px 22px; font-size: 18px; line-height: 1.75; }
-      .bar { position: relative; white-space: nowrap; }
-      .bar::after { content: ""; position: absolute; inset: 0.12em -0.12em; background: var(--ink); border-radius: 3px;
-                    transform-origin: left; animation: redact .45s cubic-bezier(.6, 0, .2, 1) both; animation-delay: var(--d); }
-      @keyframes redact { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-      .received { margin: 14px 0 0 22px; color: var(--muted); font-size: 15px; }
-      .received code { font: 14px/1.7 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--indigo); }
+      .wordmark { display: inline-flex; align-items: center; gap: clamp(12px, 2vw, 20px); margin-bottom: 36px; }
+      .wordmark img { width: clamp(56px, 8vw, 88px); height: auto; }
+      .wordmark span { font: 800 clamp(52px, 9vw, 96px)/1 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; letter-spacing: -0.045em; }
 
-      dl { margin: 0 0 44px; display: grid; gap: 18px; }
-      dt { font-weight: 650; }
-      dd { margin: 2px 0 0; color: var(--muted); max-width: 34em; }
+      h1 { font: 650 clamp(24px, 3.2vw, 32px)/1.2 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; letter-spacing: -0.02em; margin: 0 0 10px; }
+      h1 .quiet { color: var(--muted); }
+      .lede { color: var(--muted); margin: 0 0 32px; }
 
-      button { font: 600 17px/1 inherit; font-family: inherit; color: #fff; background: var(--indigo);
-               border: 0; border-radius: 10px; padding: 16px 24px; cursor: pointer; }
+      button { font-family: inherit; font-size: 16px; font-weight: 600; line-height: 1; color: #fff; background: var(--indigo);
+               border: 0; border-radius: 10px; padding: 15px 22px; cursor: pointer; }
       button:hover:not(:disabled) { background: var(--ink); }
       button:focus-visible { outline: 3px solid var(--rule); outline-offset: 3px; }
       button:disabled { opacity: .6; cursor: progress; }
 
-      #status { margin: 18px 0 0; max-width: 34em; color: var(--muted); }
+      /* Fixed slot: messages of any length never move the rest of the page. */
+      #status { height: 3.2em; margin: 16px auto 0; max-width: 30em; font-size: 14.5px; line-height: 1.6; color: var(--muted);
+                opacity: 0; transition: opacity .2s; }
+      #status:not(:empty) { opacity: 1; }
       #status[data-tone="ok"] { color: var(--restored); font-weight: 600; }
       #status[data-tone="error"] { color: var(--error); }
 
-      footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 14px; }
-      footer a { color: var(--indigo); }
+      footer { position: fixed; left: 0; right: 0; bottom: 20px; text-align: center; font-size: 13.5px; color: var(--muted); }
 
-      @media (prefers-reduced-motion: reduce) { .bar::after { animation: none; } }
+      @media (prefers-reduced-motion: reduce) { #status { transition: none; } }
     </style>
   </head>
   <body>
-    <main>
-      <div class="brand"><img src="/icons/icon-128.png" alt="" />Blackout</div>
-
-      <h1>Mask it before you send it.</h1>
-      <p class="lede">Blackout spots private details in what you type to an AI chatbot and swaps them for
-        placeholders before you send. When the answer comes back, your real details are filled in again, on your screen only.</p>
-
-      <figure class="specimen" aria-label="Example of a prompt Blackout masks">
-        <div class="prompt">
-          Write me a cover letter. I'm <span class="bar" style="--d:.5s">Aziza Karimova</span>,
-          passport <span class="bar" style="--d:.75s">AB1234567</span>,
-          phone <span class="bar" style="--d:1s">+998 90 123 45 67</span>.
-        </div>
-        <figcaption class="received">The chatbot receives:
-          <code>I'm [PERSON_NAME_1], passport [PASSPORT_1], phone [PHONE_1].</code></figcaption>
-      </figure>
-
-      <dl>
-        <div><dt>Checked on your computer</dt>
-          <dd>Gemini Nano, the AI built into Chrome, reads your prompt locally. Your words don't go to any server to be checked.</dd></div>
-        <div><dt>Cloud AI only sees placeholders</dt>
-          <dd>"Make it safe" uses a cloud model to rewrite your prompt, and it only ever gets the masked version.</dd></div>
-        <div><dt>Forgotten when you close the tab</dt>
-          <dd>The link between each placeholder and its real value stays in that tab's memory and is never saved.</dd></div>
-      </dl>
-
-      <button id="enable" type="button">Turn on on-device detection</button>
-      <p id="status" role="status" aria-live="polite"></p>
-
-      <footer>Works on <a href="https://gemini.google.com" target="_blank" rel="noopener">Gemini</a>,
-        <a href="https://chatgpt.com" target="_blank" rel="noopener">ChatGPT</a> and
-        <a href="https://claude.ai" target="_blank" rel="noopener">Claude</a>. Built with Firebase AI Logic.</footer>
-    </main>
+    <canvas id="field" aria-hidden="true"></canvas>
+    <div class="veil"></div>
+    <div class="stage">
+      <main class="center">
+        <div class="wordmark"><img src="/icons/icon-128.png" alt="" /><span>Blackout</span></div>
+        <h1>Ask AI anything. <span class="quiet">Keep the details to yourself.</span></h1>
+        <p class="lede">Private details are masked before your prompt leaves Chrome.</p>
+        <button id="enable" type="button" autofocus>Turn on on-device detection</button>
+        <p id="status" role="status" aria-live="polite"></p>
+      </main>
+    </div>
+    <footer>Works on Gemini, ChatGPT and Claude</footer>
     <script type="module" src="./onboarding.ts"></script>
   </body>
 </html>

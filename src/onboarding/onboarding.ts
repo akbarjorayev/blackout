@@ -1,11 +1,13 @@
 import { createFirebaseAI } from '../ai/firebase';
 import { OnDeviceDetector } from '../ai/detector';
 import { errorMessage } from '../shared/messages';
+import { RedactionField } from './redaction-field';
 
 /** The "Turn on on-device detection" step: Chrome only starts a Nano download from a user click. */
 class OnboardingPage {
   constructor(
     private readonly detector: OnDeviceDetector,
+    private readonly field: RedactionField,
     private readonly button: HTMLButtonElement,
     private readonly status: HTMLElement,
   ) {}
@@ -16,14 +18,19 @@ class OnboardingPage {
 
   private async enable(): Promise<void> {
     this.button.disabled = true;
+    this.field.sweep();
     this.show('Getting Gemini Nano ready…', 'pending');
     try {
       await this.detector.prepare((fraction) => this.show(`Downloading Gemini Nano… ${Math.round(fraction * 100)}%`, 'pending'));
-      this.show('On-device detection is on. Open Gemini, ChatGPT or Claude and type as usual.', 'ok');
+      this.button.textContent = 'On-device detection is on';
+      this.show('Open Gemini, ChatGPT or Claude and type as usual.', 'ok');
     } catch (e) {
       this.button.disabled = false;
+      this.button.textContent = 'Try again';
       const chromeSays = await describeChromeAvailability();
-      this.show(`Gemini Nano can't run in this Chrome (${errorMessage(e)}; Chrome says: ${chromeSays}). Blackout still masks card numbers, IDs, phones, emails and API keys. To turn on name and address detection, follow the Gemini Nano steps in the README.`, 'error');
+      console.warn('[Blackout] Gemini Nano setup failed:', errorMessage(e), chromeSays);
+      this.show("This device can't run Gemini Nano. Blackout still masks cards, IDs, phones, emails and keys.", 'error');
+      this.status.title = chromeSays;
     }
   }
 
@@ -44,10 +51,18 @@ async function describeChromeAvailability(): Promise<string> {
   }
 }
 
-const element =<T extends HTMLElement>(id: string): T => {
+const element = <T extends HTMLElement>(id: string): T => {
   const found = document.getElementById(id);
   if (!found) throw new Error(`Onboarding markup is missing #${id}`);
   return found as T;
 };
 
-new OnboardingPage(new OnDeviceDetector(createFirebaseAI()), element('enable'), element('status')).start();
+const field = new RedactionField(element('field'), { text: '#e9e7f2', secret: '#cfcbe2', bar: '#2e2391' });
+field.start();
+
+try {
+  new OnboardingPage(new OnDeviceDetector(createFirebaseAI()), field, element('enable'), element('status')).start();
+} catch (e) {
+  element('status').textContent = `Blackout isn't configured: ${errorMessage(e)}`;
+  element('status').dataset.tone = 'error';
+}

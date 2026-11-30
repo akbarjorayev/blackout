@@ -34,6 +34,9 @@ const LENS_RADIUS = 150;
 const EASE = 0.12;
 /** Close enough to the target that further easing is invisible, so the frame loop can stop. */
 const SETTLED = 0.005;
+/** A fragment's repaint box: covers its glyphs and dot bar, and stays clear of neighbours (GAP, LINE_HEIGHT). */
+const BOX_PAD = 3;
+const BOX_HALF_HEIGHT = 13;
 const DOT_SPACING = 4;
 const DOT_SIZE = 2;
 const BAR_HEIGHT = 18;
@@ -59,13 +62,12 @@ export interface FieldColors {
 }
 
 /**
- * Renders on demand: a frame is drawn only while the pointer moves or a fragment is still fading,
- * so an idle setup page costs no CPU. Plain words never change, so they are drawn once into a
- * cached layer and copied in; only the private fragments are redrawn per frame.
+ * Renders on demand and only where something changed. The wall is painted once; after that a frame
+ * runs only while the pointer moves or a fade is settling, and repaints just the private fragments
+ * whose cover changed. Fragments never overlap, so each one can be cleared and redrawn in its own box.
  */
 export class RedactionField {
   private readonly context: CanvasRenderingContext2D;
-  private readonly wordsLayer = document.createElement('canvas');
   private secrets: Fragment[] = [];
   private pointer: { x: number; y: number } | null = null;
   private redactAllUntil = 0;
@@ -106,24 +108,21 @@ export class RedactionField {
     this.requestFrame();
   }
 
+  /** Full repaint: only on load, resize and theme change. */
   private layout(): void {
     const ratio = devicePixelRatio || 1;
-    for (const canvas of [this.canvas, this.wordsLayer]) {
-      canvas.width = innerWidth * ratio;
-      canvas.height = innerHeight * ratio;
-    }
-    const words = this.wordsLayer.getContext('2d');
-    if (!words) throw new Error('Canvas 2D is not available.');
-    for (const ctx of [this.context, words]) {
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      ctx.font = FONT;
-      ctx.textBaseline = 'middle';
-    }
+    this.canvas.width = innerWidth * ratio;
+    this.canvas.height = innerHeight * ratio;
+    const ctx = this.context;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.font = FONT;
+    ctx.textBaseline = 'middle';
 
     const fragments = this.fill(innerWidth, innerHeight);
     this.secrets = fragments.filter((f) => f.sensitive);
-    words.fillStyle = this.colors.text;
-    for (const f of fragments) if (!f.sensitive) words.fillText(f.text, f.x, f.y);
+    ctx.fillStyle = this.colors.text;
+    for (const f of fragments) if (!f.sensitive) ctx.fillText(f.text, f.x, f.y);
+    for (const f of this.secrets) this.draw(f);
     this.requestFrame();
   }
 
@@ -152,7 +151,8 @@ export class RedactionField {
     for (let dx = 0; dx < width + DOT_SPACING; dx += DOT_SPACING) {
       for (let dy = -BAR_HEIGHT / 2; dy < BAR_HEIGHT / 2; dy += DOT_SPACING) dots.push({ dx, dy, threshold: random() });
     }
-    return dots;
+    // Sorted by threshold, so drawing a cover level walks only the dots that are visible at it.
+    return dots.sort((a, b) => a.threshold - b.threshold);
   }
 
   private requestFrame(): void {
@@ -163,18 +163,15 @@ export class RedactionField {
 
   private frame(time: number): void {
     this.frameRequested = false;
-    const ctx = this.context;
-    ctx.clearRect(0, 0, innerWidth, innerHeight);
-    ctx.drawImage(this.wordsLayer, 0, 0, innerWidth, innerHeight);
-
     const redactAll = time < this.redactAllUntil;
     let settling = redactAll;
     for (const f of this.secrets) {
       const target = this.targetCover(f, redactAll);
+      if (f.cover === target) continue;
       const eased = f.cover + (target - f.cover) * EASE;
       f.cover = this.calm || Math.abs(target - eased) < SETTLED ? target : eased;
       if (f.cover !== target) settling = true;
-      this.draw(f);
+      this.repaint(f);
     }
     if (settling) this.requestFrame();
   }
@@ -187,6 +184,11 @@ export class RedactionField {
     return Math.hypot(dx, dy) < LENS_RADIUS ? 1 : 0;
   }
 
+  private repaint(f: Fragment): void {
+    this.context.clearRect(f.x - BOX_PAD, f.y - BOX_HALF_HEIGHT, f.width + DOT_SPACING + 2 * BOX_PAD, 2 * BOX_HALF_HEIGHT);
+    this.draw(f);
+  }
+
   private draw(f: Fragment): void {
     const ctx = this.context;
     ctx.globalAlpha = 1 - f.cover;
@@ -195,9 +197,13 @@ export class RedactionField {
     ctx.globalAlpha = 1;
     if (f.cover < 0.01) return;
 
-    ctx.fillStyle = this.colors.bar;
+    // One path and one fill per fragment: hundreds of separate fillRect calls per frame were the main cost.
+    ctx.beginPath();
     for (const dot of f.dots) {
-      if (dot.threshold < f.cover) ctx.fillRect(f.x + dot.dx - DOT_SIZE / 2, f.y + dot.dy, DOT_SIZE, DOT_SIZE);
+      if (dot.threshold >= f.cover) break;
+      ctx.rect(f.x + dot.dx - DOT_SIZE / 2, f.y + dot.dy, DOT_SIZE, DOT_SIZE);
     }
+    ctx.fillStyle = this.colors.bar;
+    ctx.fill();
   }
 }

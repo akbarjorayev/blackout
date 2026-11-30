@@ -25,6 +25,8 @@ const SECRET_EVERY = 5;
 const LENS_RADIUS = 150;
 const EASE = 0.18;
 const SWEEP_SPEED = 1400; // px per second
+const DOT_SPACING = 4;
+const DOT_RADIUS = 1.1;
 
 export class RedactionField {
   private readonly context: CanvasRenderingContext2D;
@@ -33,6 +35,7 @@ export class RedactionField {
   private sweepX: number | null = null;
   private lastTime = 0;
   private readonly calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private readonly dots: CanvasPattern;
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
@@ -41,6 +44,22 @@ export class RedactionField {
     const context = canvas.getContext('2d');
     if (!context) throw new Error('Canvas 2D is not available.');
     this.context = context;
+    this.dots = this.dotPattern();
+  }
+
+  /** Redaction drawn as a fine dot grid rather than a solid block. */
+  private dotPattern(): CanvasPattern {
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = DOT_SPACING;
+    const ctx = tile.getContext('2d');
+    if (!ctx) throw new Error('Canvas 2D is not available.');
+    ctx.fillStyle = this.colors.bar;
+    ctx.beginPath();
+    ctx.arc(DOT_SPACING / 2, DOT_SPACING / 2, DOT_RADIUS, 0, Math.PI * 2);
+    ctx.fill();
+    const pattern = this.context.createPattern(tile, 'repeat');
+    if (!pattern) throw new Error('Could not create the redaction pattern.');
+    return pattern;
   }
 
   start(): void {
@@ -112,10 +131,17 @@ export class RedactionField {
 
   private draw(f: Fragment): void {
     const ctx = this.context;
+    const covered = (f.width + 4) * f.cover;
     ctx.fillStyle = f.sensitive ? this.colors.secret : this.colors.text;
+    ctx.save();
+    // Only the part not yet redacted shows text, so dots replace letters instead of sitting on top of them.
+    ctx.beginPath();
+    ctx.rect(f.x - 2 + covered, f.y - 12, f.width + 4, 24);
+    ctx.clip();
     ctx.fillText(f.text, f.x, f.y);
+    ctx.restore();
     if (f.cover < 0.01) return;
-    ctx.fillStyle = this.colors.bar;
-    ctx.fillRect(f.x - 2, f.y - 10, (f.width + 4) * f.cover, 20);
+    ctx.fillStyle = this.dots;
+    ctx.fillRect(f.x - 2, f.y - 9, covered, 18);
   }
 }

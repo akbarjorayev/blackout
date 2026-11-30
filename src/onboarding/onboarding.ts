@@ -3,6 +3,8 @@ import { NANO_LANGUAGE_OPTIONS, OnDeviceDetector } from '../ai/detector';
 import { errorMessage } from '../shared/messages';
 import { RedactionField } from './redaction-field';
 
+const PENDING_DELAY_MS = 500;
+
 /** The "Turn on on-device detection" step: Chrome only starts a Nano download from a user click. */
 class OnboardingPage {
   constructor(
@@ -19,13 +21,16 @@ class OnboardingPage {
   private async enable(): Promise<void> {
     this.button.disabled = true;
     this.field.sweep();
-    this.show('Getting Gemini Nano ready…', 'pending');
+    // Only mention the wait if there is one; a fast answer then shows a single message, no flicker.
+    const pending = setTimeout(() => this.show('Getting Gemini Nano ready…', 'pending'), PENDING_DELAY_MS);
     try {
       await this.detector.prepare((fraction) => this.show(`Downloading Gemini Nano… ${Math.round(fraction * 100)}%`, 'pending'));
+      clearTimeout(pending);
       this.button.textContent = 'On-device detection is on';
       this.button.dataset.done = '';
       this.show('Open Gemini, ChatGPT or Claude and type as usual.', 'ok');
     } catch (e) {
+      clearTimeout(pending);
       this.button.disabled = false;
       this.button.textContent = 'Try again';
       const chromeSays = await describeChromeAvailability();

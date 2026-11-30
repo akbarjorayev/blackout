@@ -34,7 +34,7 @@ const REWRITE_SOURCE: Record<InferenceSource, string> = {
 
 const REWRITE_HINT = 'Masks the details, then has Gemini reword what is left (age, employer, city) so it says less about you. Only the masked text is sent.';
 
-const SOURCE_LABEL = { regex: 'Pattern', 'on-device': 'Gemini Nano' } as const;
+const NANO_TAG = 'Gemini Nano';
 
 const ACRONYMS = new Set(['API', 'URL', 'IBAN', 'SSN', 'PIN', 'CVV', 'JWT', 'IP', 'MAC', 'SWIFT', 'ID']);
 
@@ -61,7 +61,9 @@ const STYLES = `
     color-scheme: light;
 
     position: fixed; left: 50%; bottom: 120px; transform: translateX(-50%); z-index: 2147483647;
-    width: min(540px, calc(100vw - 32px)); max-height: 72vh; overflow: auto; box-sizing: border-box;
+    width: min(540px, calc(100vw - 32px)); max-height: min(72vh, 640px); box-sizing: border-box;
+    /* Header, status and actions stay put; only the findings list scrolls. */
+    display: flex; flex-direction: column; overflow: hidden;
     background: var(--paper); color: var(--ink); border: 1px solid var(--rule); border-radius: 24px; padding: 18px 20px 18px;
     font: 14.5px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; box-shadow: var(--shadow);
   }
@@ -94,8 +96,13 @@ const STYLES = `
   .status b { font-weight: 600; white-space: nowrap; }
   .status .detail { color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-  ul { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 6px; }
-  li { display: grid; grid-template-columns: 8px auto 1fr auto; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 14px; background: var(--row); }
+  header, .status, .rewrite, .actions { flex: none; }
+  ul { list-style: none; margin: 0 -6px 14px 0; padding: 0 6px 0 0; display: grid; gap: 4px; align-content: start;
+    flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
+  ul.overflowing { mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
+  ul.overflowing.at-end { mask-image: none; }
+  li { display: grid; grid-template-columns: 8px auto 1fr auto; align-items: center; gap: 10px; padding: 7px 12px; border-radius: 12px; background: var(--row); }
   .risk { width: 8px; height: 8px; border-radius: 50%; }
   .risk[data-risk="high"] { background: var(--error); }
   .risk[data-risk="medium"] { background: var(--accent); }
@@ -179,9 +186,25 @@ export class InterceptPanel {
   render(view: PanelView): void {
     this.root.querySelector('.card')?.remove();
     this.root.append(this.card(view));
-    if (this.isOpen) return;
-    document.body.append(this.host);
-    document.addEventListener('keydown', this.onKeyDown, true);
+    if (!this.isOpen) {
+      document.body.append(this.host);
+      document.addEventListener('keydown', this.onKeyDown, true);
+    }
+    const list = this.root.querySelector<HTMLElement>('ul');
+    if (list) this.updateFade(list);
+  }
+
+  /** Fades the list's bottom edge only while more findings are hidden below. */
+  private updateFade(list: HTMLElement): void {
+    const overflowing = list.scrollHeight > list.clientHeight + 1;
+    list.classList.toggle('overflowing', overflowing);
+    list.classList.toggle('at-end', list.scrollTop + list.clientHeight >= list.scrollHeight - 1);
+  }
+
+  private findingsList(findings: readonly Finding[]): HTMLElement {
+    const list = el('ul', {}, ...findings.map((f) => this.findingRow(f)));
+    list.addEventListener('scroll', () => this.updateFade(list), { passive: true });
+    return list;
   }
 
   close(): void {
@@ -197,7 +220,7 @@ export class InterceptPanel {
       { class: 'card' },
       el('header', {}, this.logo(), el('h2', {}, title), el('button', { class: 'close', label: 'Back to editing', title: 'Back to editing (Esc)', onclick: () => this.handlers.edit() }, '×')),
       this.status(view.onDevice),
-      ...(count > 0 ? [el('ul', {}, ...view.findings.map((f) => this.findingRow(f)))] : []),
+      ...(count > 0 ? [this.findingsList(view.findings)] : []),
       ...(view.rewrite ? [this.rewriteBox(view.rewrite)] : []),
       this.actions(count > 0, view.rewrite),
     );
@@ -223,7 +246,8 @@ export class InterceptPanel {
       el('span', { class: 'risk', data: { risk: finding.risk satisfies Risk } }),
       el('span', { class: 'label' }, humanize(finding.label)),
       el('span', { class: 'value' }, finding.value),
-      el('span', { class: 'src' }, SOURCE_LABEL[finding.source]),
+      // Pattern matches are already explained by the status line; only Nano findings earn a tag.
+      finding.source === 'on-device' ? el('span', { class: 'src' }, NANO_TAG) : '',
     );
   }
 

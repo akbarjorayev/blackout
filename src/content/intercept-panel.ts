@@ -89,9 +89,9 @@ const STYLES = `
   .status b { font-weight: 600; white-space: nowrap; }
   .status .detail { color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-  header, .status, .rewrite, .actions { flex: none; }
+  header, .status, .actions { flex: none; }
   /* The table scrolls inside an outlined frame whose edge fades ease in and out with the scroll position. */
-  .list { position: relative; flex: 0 1 auto; min-height: 0; display: flex; margin: 0 0 14px;
+  .list { position: relative; flex: 0 1 auto; min-height: 92px; display: flex; margin: 0 0 14px;
     border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
   .list::before, .list::after { content: ""; position: absolute; left: 0; right: 0; height: 18px; z-index: 2;
     pointer-events: none; opacity: 0; }
@@ -167,12 +167,14 @@ const STYLES = `
   button.quiet.armed, button.quiet.armed:hover { color: var(--error); }
   button:disabled { opacity: .6; cursor: progress; transform: none; }
 
-  .rewrite { margin: 0 0 16px; padding: 14px; border-radius: 18px; border: 1px solid var(--rule);
+  /* On short windows the rewrite shares the card's height with the table and scrolls inside; the actions always stay visible. */
+  .rewrite { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column;
+    margin: 0 0 16px; padding: 14px; border-radius: 18px; border: 1px solid var(--rule);
     background: radial-gradient(circle, var(--dots) 0.8px, transparent 1.1px) 0 0 / 4px 4px, var(--surface); }
   .rewrite .source { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
   .rewrite .source .icon { color: var(--accent); }
-  .rewrite pre { margin: 0 0 12px; white-space: pre-wrap; font: 14px/1.55 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--ink); }
-  .rewrite.failed { display: flex; gap: 10px; align-items: flex-start; border-color: var(--error-rule); color: var(--error);
+  .rewrite pre { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0; white-space: pre-wrap; font: 14px/1.55 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--ink); }
+  .rewrite.failed { flex: none; flex-direction: row; gap: 10px; align-items: flex-start; border-color: var(--error-rule); color: var(--error);
     background: radial-gradient(circle, var(--error-dots) 0.8px, transparent 1.1px) 0 0 / 4px 4px, var(--error-surface); }
   .rewrite.failed .icon { flex: none; color: var(--error); margin-top: 1px; }
   .rewrite.failed span { color: var(--ink); }

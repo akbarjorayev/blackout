@@ -323,13 +323,18 @@ export class InterceptPanel {
     return el('button', { class: 'quiet start', onclick: () => this.armSendOriginal() }, 'Send original');
   }
 
+  /** Swaps only this button, so arming never rebuilds the table, its scroll position or its fades. */
   private armSendOriginal(): void {
     this.sendOriginalArmed = true;
+    this.swapSendOriginalButton();
     this.disarmTimer = setTimeout(() => {
       this.disarmSendOriginal();
-      if (this.view) this.render(this.view);
+      this.swapSendOriginalButton();
     }, SEND_ORIGINAL_CONFIRM_MS);
-    if (this.view) this.render(this.view);
+  }
+
+  private swapSendOriginalButton(): void {
+    this.root.querySelector('.actions .start')?.replaceWith(this.sendOriginalButton());
   }
 
   private disarmSendOriginal(): void {

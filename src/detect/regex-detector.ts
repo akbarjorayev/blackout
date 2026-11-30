@@ -149,7 +149,7 @@ const KEYWORD_RULES: readonly Rule[] = [
   keyword('SSN', 'high', String.raw`ssn|social\s+security(?:\s+number)?`, String.raw`\d{3}[ -]?\d{2}[ -]?\d{4}`),
   keyword('TAX_ID', 'high', String.raw`tax\s*id|tin|ein|vat\s*(?:number|no\.?)?|inn|itin`, String.raw`[A-Z]{0,3}\d[\d -]{6,14}\d`),
   keyword('DATE_OF_BIRTH', 'medium', String.raw`dob|d\.o\.b\.?|date\s+of\s+birth|birth\s*date|birthday|born(?:\s+on)?`, String.raw`\d{1,4}[./-]\d{1,2}[./-]\d{1,4}|\d{1,2}\s+[A-Z][a-z]+\s+\d{4}|[A-Z][a-z]+\s+\d{1,2},?\s+\d{4}`),
-  keyword('SALARY', 'low', String.raw`salary|income|earn(?:ing)?s?|i\s+make|paid|wage`, String.raw`[$€£¥₹]\s?\d[\d,.]*\s?[kKmM]?|\d[\d,.]*\s?(?:USD|EUR|GBP|UZS|so'?m|dollars|euros)`),
+  keyword('SALARY', 'low', String.raw`salary|income|earn(?:ing)?s?|i\s+make|paid|wage`, String.raw`[$€£¥₹]\s?\d(?:[\d,.]*\d)?(?:\s?[kKmM]\b)?|\d(?:[\d,.]*\d)?\s?(?:USD|EUR|GBP|UZS|so'?m|dollars|euros)`),
   keyword('MEDICAL_ID', 'high', String.raw`medical\s+record(?:\s+number)?|mrn|patient\s+id|insurance\s+(?:id|number|no\.?)|policy\s+(?:number|no\.?)`, String.raw`${HAS_DIGIT}[A-Z0-9-]{5,20}\b`),
 ];
 

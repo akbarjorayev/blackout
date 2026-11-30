@@ -44,6 +44,26 @@ export class ChatPage {
     );
   }
 
+  /** Chat apps render their prompt box after load; resolves once it exists, or fails after `timeoutMs`. */
+  waitForEditor(timeoutMs: number): Promise<HTMLElement> {
+    const ready = this.editor();
+    if (ready) return Promise.resolve(ready);
+    return new Promise((resolve, reject) => {
+      const observer = new MutationObserver(() => {
+        const editor = this.editor();
+        if (!editor) return;
+        clearTimeout(timer);
+        observer.disconnect();
+        resolve(editor);
+      });
+      const timer = setTimeout(() => {
+        observer.disconnect();
+        reject(new Error(`${this.site.name}'s prompt box did not appear within ${timeoutMs / 1000}s.`));
+      }, timeoutMs);
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
+  }
+
   private editor(): HTMLElement | null {
     return document.querySelector<HTMLElement>(this.site.editor);
   }

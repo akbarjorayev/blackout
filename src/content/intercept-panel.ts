@@ -114,6 +114,7 @@ const STYLES = `
   tbody tr { box-shadow: inset 0 1px 0 var(--rule); }
   thead th { position: sticky; top: 0; z-index: 1; height: 27px; padding-top: 0; padding-bottom: 0;
     background: var(--surface); font-size: 12px; font-weight: 600; color: var(--muted); }
+  tbody tr { cursor: pointer; }
   tbody tr:hover td { background: var(--row); }
   th:first-child, td:first-child { width: 14px; padding-right: 7px; }
   td.risk, td.type { width: 1%; }

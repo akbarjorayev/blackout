@@ -103,6 +103,11 @@ export class FindingsTable {
       value.title = f.value;
 
       row.append(cell('td', checkbox(`Mask ${humanize(f.label)}`, ticked, locked, (on) => this.setTicked([f], on))), risk, type, value);
+      // The whole row is the hit target; clicks on the checkbox itself are already handled by its change event.
+      row.addEventListener('click', (e) => {
+        if (locked || e.target instanceof HTMLInputElement) return;
+        this.setTicked([f], !ticked);
+      });
       body.append(row);
     }
     return body;

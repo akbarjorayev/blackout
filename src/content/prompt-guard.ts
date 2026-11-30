@@ -1,4 +1,5 @@
 import type { PlaceholderVault } from '../detect/placeholder-vault';
+import type { Finding } from '../shared/finding';
 import { errorMessage } from '../shared/messages';
 import type { AiClient } from './ai-client';
 import type { ChatPage } from './chat-page';
@@ -35,13 +36,13 @@ export class PromptGuard implements PanelHandlers {
     document.addEventListener('input', (e) => this.onInput(e), true);
   }
 
-  maskAndSend(): void {
-    this.withReview((review) => this.replaceAndSend(this.vault.mask(review.text, review.view.findings)));
+  maskAndSend(selected: readonly Finding[]): void {
+    this.withReview((review) => this.replaceAndSend(this.vault.mask(review.text, selected)));
   }
 
-  makeSafe(): void {
+  makeSafe(selected: readonly Finding[]): void {
     this.withReview(async (review) => {
-      const maskedPrompt = this.vault.mask(review.text, review.view.findings);
+      const maskedPrompt = this.vault.mask(review.text, selected);
       this.update(review, { rewrite: { state: 'loading' } });
       try {
         const rewrite = await this.ai.request({ kind: 'rewrite', maskedPrompt });

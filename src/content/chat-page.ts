@@ -18,16 +18,31 @@ export class ChatPage {
     return !!button && !button.matches(this.site.stopButton);
   }
 
+  /**
+   * Quill and ProseMirror keep one <p> per line, and innerText puts a blank line between paragraphs,
+   * which would double-space every prompt we re-type. Reading line by line keeps the text exactly as typed.
+   */
   promptText(): string {
-    return this.editor()?.innerText.trimEnd() ?? '';
+    const editor = this.editor();
+    if (!editor) return '';
+    const lines = [...editor.children];
+    const onePerLine = lines.length > 0 && lines.every((line) => line.tagName === 'P' || line.tagName === 'DIV');
+    const text = onePerLine ? lines.map((line) => line.textContent ?? '').join('\n') : editor.innerText;
+    return text.trimEnd();
   }
 
-  /** Goes through execCommand so the site's editor (Quill, ProseMirror) sees a real edit and updates its model. */
+  /**
+   * Goes through execCommand so the site's editor (Quill, ProseMirror) sees a real edit and updates its model.
+   * Line breaks become real paragraphs; a raw "\n" inside insertText renders inconsistently across editors.
+   */
   replacePrompt(text: string): void {
     const editor = this.requireEditor();
     editor.focus();
     document.execCommand('selectAll');
-    document.execCommand('insertText', false, text);
+    text.split('\n').forEach((line, i) => {
+      if (i > 0) document.execCommand('insertParagraph');
+      if (line) document.execCommand('insertText', false, line);
+    });
   }
 
   /** Waits a frame so the send button reflects the edited prompt before it's clicked. */

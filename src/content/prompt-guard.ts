@@ -1,0 +1,149 @@
+import type { PlaceholderVault } from '../detect/placeholder-vault';
+import { errorMessage } from '../shared/messages';
+import type { AiClient } from './ai-client';
+import type { GeminiPage } from './gemini-page';
+import { InterceptPanel, type PanelHandlers, type PanelView } from './intercept-panel';
+import type { PromptScanner } from './prompt-scanner';
+
+const PREFETCH_DELAY_MS = 600;
+
+interface Review {
+  readonly text: string;
+  view: PanelView;
+}
+
+/**
+ * Watches Gemini's prompt box: prefetches on-device scans while the user types,
+ * holds back Send while anything risky is in the prompt, and carries out the panel choices.
+ */
+export class PromptGuard implements PanelHandlers {
+  private readonly panel = new InterceptPanel(this);
+  private review: Review | null = null;
+  private sendingApproved = false;
+  private prefetchTimer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(
+    private readonly page: GeminiPage,
+    private readonly scanner: PromptScanner,
+    private readonly vault: PlaceholderVault,
+    private readonly ai: AiClient,
+  ) {}
+
+  start(): void {
+    document.addEventListener('keydown', (e) => this.onKeyDown(e), true);
+    document.addEventListener('click', (e) => this.onClick(e), true);
+    document.addEventListener('input', (e) => this.onInput(e), true);
+  }
+
+  maskAndSend(): void {
+    this.withReview((review) => this.replaceAndSend(this.vault.mask(review.text, review.view.findings)));
+  }
+
+  makeSafe(): void {
+    this.withReview(async (review) => {
+      const maskedPrompt = this.vault.mask(review.text, review.view.findings);
+      this.update(review, { rewrite: { state: 'loading' } });
+      try {
+        const rewrite = await this.ai.request({ kind: 'rewrite', maskedPrompt });
+        this.update(review, { rewrite: { state: 'ready', ...rewrite } });
+      } catch (e) {
+        this.update(review, { rewrite: { state: 'failed', error: errorMessage(e) } });
+      }
+    });
+  }
+
+  useRewrite(): void {
+    this.withReview((review) => {
+      const rewrite = review.view.rewrite;
+      if (rewrite?.state !== 'ready') return;
+      return this.replaceAndSend(rewrite.text);
+    });
+  }
+
+  sendAnyway(): void {
+    this.withReview(() => {
+      this.endReview();
+      return this.approvedSend();
+    });
+  }
+
+  edit(): void {
+    this.endReview();
+  }
+
+  private onKeyDown(e: KeyboardEvent): void {
+    if (e.key !== 'Enter' || e.shiftKey || e.isComposing || !this.page.isInsideEditor(e.target)) return;
+    this.interceptSend(e);
+  }
+
+  private onClick(e: MouseEvent): void {
+    if (this.page.isSendButton(e.target)) this.interceptSend(e);
+  }
+
+  private onInput(e: Event): void {
+    if (!this.page.isInsideEditor(e.target)) return;
+    clearTimeout(this.prefetchTimer);
+    this.prefetchTimer = setTimeout(() => {
+      const text = this.page.promptText();
+      if (text.trim()) this.scanner.prefetch(text);
+    }, PREFETCH_DELAY_MS);
+  }
+
+  private interceptSend(e: Event): void {
+    if (this.sendingApproved) return;
+    const text = this.page.promptText();
+    if (!text.trim()) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    this.startReview(text).catch((err) => console.error('[Blackout] review failed', err));
+  }
+
+  private async startReview(text: string): Promise<void> {
+    const review: Review = { text, view: { findings: this.scanner.instant(text), onDevice: 'scanning' } };
+    this.review = review;
+    this.panel.render(review.view);
+
+    const result = await this.scanner.complete(text);
+    if (this.review !== review) return; // the user cancelled or started over meanwhile
+
+    if (result.findings.length === 0) {
+      this.endReview();
+      return this.approvedSend();
+    }
+    this.update(review, result);
+  }
+
+  private update(review: Review, change: Partial<PanelView>): void {
+    if (this.review !== review) return;
+    review.view = { ...review.view, ...change };
+    this.panel.render(review.view);
+  }
+
+  private async replaceAndSend(prompt: string): Promise<void> {
+    this.endReview();
+    this.page.replacePrompt(prompt);
+    await this.approvedSend();
+  }
+
+  /** Lets exactly one send through our own capture listeners. */
+  private async approvedSend(): Promise<void> {
+    this.sendingApproved = true;
+    try {
+      await this.page.submit();
+    } finally {
+      this.sendingApproved = false;
+    }
+  }
+
+  private endReview(): void {
+    this.review = null;
+    this.panel.close();
+  }
+
+  private withReview(action: (review: Review) => void | Promise<void>): void {
+    const review = this.review;
+    if (!review) return;
+    Promise.resolve(action(review)).catch((e) => console.error('[Blackout] action failed', e));
+  }
+}

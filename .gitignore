@@ -1,0 +1,19 @@
+node_modules/
+dist/
+release/
+*.zip
+*.crx
+*.pem
+
+# Firebase config and App Check debug token live here; never commit them.
+.env
+.env.*
+!.env.example
+
+*.log
+.vite/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.claude/settings.local.json

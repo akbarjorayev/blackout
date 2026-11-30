@@ -89,61 +89,59 @@ const STYLES = `
   .status .detail { color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   header, .status, .rewrite, .actions { flex: none; }
-  /* The table scrolls inside a wrapper whose edge fades ease in and out with the scroll position. */
-  .list { position: relative; flex: 0 1 auto; min-height: 0; display: flex; margin: 0 -4px 14px 0; }
-  .list::before, .list::after { content: ""; position: absolute; left: 0; right: 8px; height: 24px; z-index: 2;
-    pointer-events: none; opacity: 0; transition: opacity .3s var(--ease); }
+  /* The table scrolls inside an outlined frame whose edge fades ease in and out with the scroll position. */
+  .list { position: relative; flex: 0 1 auto; min-height: 0; display: flex; margin: 0 0 14px;
+    border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+  .list::before, .list::after { content: ""; position: absolute; left: 0; right: 0; height: 18px; z-index: 2;
+    pointer-events: none; opacity: 0; }
+  /* Fades only ease while the user scrolls; a fresh render (opening, ticking a row) shows them at rest. */
+  .list.scrolling::before, .list.scrolling::after { transition: opacity .3s var(--ease); }
   .list::before { top: 27px; background: linear-gradient(var(--paper), transparent); }
   .list::after { bottom: 0; background: linear-gradient(transparent, var(--paper)); }
   .list.fade-top::before, .list.fade-bottom::after { opacity: 1; }
-  .scroller { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
-  /* Slim, arrowless scrollbar in the theme colours. */
+  /* scrollbar-color is inherited from the host page and would override the slim scrollbar below. */
+  .scroller { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: auto; scrollbar-width: auto; }
   .scroller::-webkit-scrollbar { width: 6px; }
   .scroller::-webkit-scrollbar-track { background: transparent; }
   .scroller::-webkit-scrollbar-thumb { background: var(--rule); border-radius: 999px; }
   .scroller::-webkit-scrollbar-thumb:hover { background: var(--muted); }
-  .scroller::-webkit-scrollbar-button { display: none; height: 0; }
+  .scroller::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 
-  /* Compact rows separated by hairlines; the row tint only appears on hover. */
-  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-  thead th { position: sticky; top: 0; z-index: 1; background: var(--paper); padding: 0 8px 7px; text-align: left;
-    font-size: 12px; font-weight: 600; color: var(--muted); box-shadow: inset 0 -1px 0 var(--rule); }
-  td { padding: 6px 8px; vertical-align: middle; box-shadow: inset 0 -1px 0 var(--rule); transition: background .15s var(--ease); }
-  tbody tr:last-child td { box-shadow: none; }
+  /* A plain data table: header row, hairline grid, tight cells. */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.35; }
+  th, td { padding: 5px 9px; text-align: left; vertical-align: middle; white-space: nowrap; }
+  td + td, th + th { box-shadow: inset 1px 0 0 var(--rule); }
+  tbody tr { box-shadow: inset 0 1px 0 var(--rule); }
+  thead th { position: sticky; top: 0; z-index: 1; height: 27px; padding-top: 0; padding-bottom: 0;
+    background: var(--surface); font-size: 12px; font-weight: 600; color: var(--muted); }
   tbody tr:hover td { background: var(--row); }
-  th:first-child, td:first-child { width: 28px; padding-left: 4px; padding-right: 6px; }
-  td:first-child { border-radius: 8px 0 0 8px; }
-  td:last-child { border-radius: 0 8px 8px 0; white-space: nowrap; width: 1%; }
-  td:nth-child(2) { color: var(--muted); font-weight: 600; font-size: 12.5px; white-space: nowrap; width: 1%; }
-  td.value { font-weight: 500; max-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  td.risk { font-size: 12.5px; color: var(--muted); }
-  tr.unticked td:not(:first-child) { opacity: .5; }
+  th:first-child, td:first-child { width: 14px; padding-right: 7px; }
+  td.risk, td.type { width: 1%; }
+  td.type { color: var(--muted); }
+  td.value { max-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; font-weight: 500;
+    font-variant-numeric: tabular-nums; }
+  tr.unticked td:not(:first-child) { opacity: .45; }
   tr.unticked td.value { text-decoration: line-through; }
   .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
   .dot[data-risk="high"] { background: var(--error); }
   .dot[data-risk="medium"] { background: var(--accent); }
   .dot[data-risk="low"] { background: var(--muted); }
 
-  /* Toggle switch built on a real checkbox, so keyboard and screen readers work unchanged. */
-  input[type="checkbox"] { appearance: none; -webkit-appearance: none; position: relative; display: block; flex: none;
-    width: 26px; height: 15px; margin: 0; border-radius: 999px; background: var(--rule); cursor: pointer;
-    transition: background .2s var(--ease); }
-  input[type="checkbox"]::before { content: ""; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px;
-    border-radius: 50%; background: var(--paper); box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform .2s var(--ease); }
-  input[type="checkbox"]:checked { background: var(--accent-solid); }
-  input[type="checkbox"]:checked::before { transform: translateX(11px); }
-  input[type="checkbox"]:indeterminate { background: color-mix(in srgb, var(--accent-solid) 55%, var(--rule)); }
-  input[type="checkbox"]:indeterminate::before { transform: translateX(5.5px); }
+  /* Square checkbox drawn on a real input, so keyboard and screen readers work unchanged. */
+  input[type="checkbox"] { appearance: none; -webkit-appearance: none; display: grid; place-items: center; flex: none;
+    width: 14px; height: 14px; margin: 0; border: 1.5px solid var(--muted); border-radius: 3.5px; background: transparent; cursor: pointer; }
+  input[type="checkbox"]:checked, input[type="checkbox"]:indeterminate { background: var(--accent-solid); border-color: var(--accent-solid); }
+  input[type="checkbox"]:checked::after { content: ""; width: 4px; height: 7px; margin-top: -2px;
+    border: solid var(--on-accent); border-width: 0 1.8px 1.8px 0; transform: rotate(45deg); }
+  input[type="checkbox"]:indeterminate::after { content: ""; width: 7px; height: 1.8px; background: var(--on-accent); border-radius: 1px; }
   input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   input[type="checkbox"]:disabled { cursor: not-allowed; opacity: .5; }
-  /* Header sort controls: plain text buttons, not pills. */
-  button.sort { padding: 2px 0; gap: 4px; border: 0; border-radius: 4px; background: transparent; box-shadow: none;
-    font: inherit; color: inherit; }
-  button.sort:hover { background: transparent; color: var(--ink); }
-  button.sort .icon { opacity: 0; transition: opacity .15s var(--ease); }
-  th:hover button.sort .icon, th.sorted button.sort .icon { opacity: 1; }
-  th.sorted button.sort { color: var(--ink); }
-  .src { margin-left: 8px; font-size: 11.5px; font-weight: 500; color: var(--muted); padding: 1px 8px; border-radius: 999px; border: 1px solid var(--rule); background: var(--chip); }
+
+  /* The one sortable header: plain text, not a pill. */
+  button.sort { padding: 0; gap: 3px; border: 0; border-radius: 3px; background: transparent; box-shadow: none;
+    font: inherit; color: var(--ink); }
+  button.sort:hover { background: transparent; color: var(--accent); }
+  .src { margin-left: 6px; font-size: 11px; font-weight: 500; color: var(--muted); padding: 0 6px; border-radius: 4px; border: 1px solid var(--rule); }
 
   /* Escape hatch on the left, the real choices on the right with the main action last. */
   .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
@@ -177,7 +175,7 @@ const STYLES = `
   .rewrite.failed .icon { flex: none; color: var(--error); margin-top: 1px; }
   .rewrite.failed span { color: var(--ink); }
 
-  @media (prefers-reduced-motion: reduce) { button, button .icon, .list::before, .list::after, td, input[type="checkbox"], input[type="checkbox"]::before { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { button, button .icon, .list::before, .list::after { transition: none; } }
 `;
 
 type Child = Node | string;
@@ -256,7 +254,14 @@ export class InterceptPanel {
   private findingsList(findings: readonly Finding[], locked: boolean): HTMLElement {
     const scroller = el('div', { class: 'scroller' }, this.table.render(findings, locked));
     const wrapper = el('div', { class: 'list' }, scroller);
-    scroller.addEventListener('scroll', () => this.updateFades(wrapper), { passive: true });
+    scroller.addEventListener(
+      'scroll',
+      () => {
+        wrapper.classList.add('scrolling');
+        this.updateFades(wrapper);
+      },
+      { passive: true },
+    );
     return wrapper;
   }
 

@@ -1,14 +1,11 @@
 import type { Finding, Risk } from '../shared/finding';
 import { icon } from './icons';
 
-type SortKey = 'type' | 'value' | 'risk';
 type SortDirection = 'asc' | 'desc';
 
 const RISK_RANK: Record<Risk, number> = { high: 3, medium: 2, low: 1 };
 const RISK_LABEL: Record<Risk, string> = { high: 'High', medium: 'Medium', low: 'Low' };
 const NANO_TAG = 'Gemini Nano';
-/** Matches the switch's CSS transition in the panel styles. */
-const TOGGLE_SLIDE_MS = 200;
 const ACRONYMS = new Set(['API', 'URL', 'IBAN', 'SSN', 'PIN', 'CVV', 'JWT', 'IP', 'MAC', 'SWIFT', 'ID']);
 
 /** "PERSON_NAME" -> "Person name", "API_KEY" -> "API key": sentence case reads as UI, not as a log line. */
@@ -18,27 +15,16 @@ export const humanize = (label: string): string =>
     .map((word, i) => (ACRONYMS.has(word) ? word : i === 0 ? word.charAt(0) + word.slice(1).toLowerCase() : word.toLowerCase()))
     .join(' ');
 
-const COLUMNS: readonly { key: SortKey; title: string }[] = [
-  { key: 'type', title: 'Type' },
-  { key: 'value', title: 'Value' },
-  { key: 'risk', title: 'Risk' },
-];
-
-const compareBy: Record<SortKey, (a: Finding, b: Finding) => number> = {
-  type: (a, b) => humanize(a.label).localeCompare(humanize(b.label)),
-  value: (a, b) => a.value.localeCompare(b.value, undefined, { numeric: true }),
-  risk: (a, b) => RISK_RANK[a.risk] - RISK_RANK[b.risk],
-};
-
 /** A finding's identity across re-renders (e.g. when Nano's results arrive after the regex ones). */
 const keyOf = (f: Finding): string => `${f.start}:${f.end}`;
 
 /**
- * The findings as a sortable, selectable table. Owns only view state: the sort order and which rows
- * the user unticked. Everything starts ticked; new findings arriving later start ticked too.
+ * The findings as a compact table: Risk | Type | Value, sortable by risk only (high first by default).
+ * Owns only view state: the risk sort direction and which rows the user unticked.
+ * Everything starts ticked; findings that arrive later start ticked too.
  */
 export class FindingsTable {
-  private sort: { key: SortKey; direction: SortDirection } | null = null;
+  private direction: SortDirection = 'desc';
   private readonly unticked = new Set<string>();
 
   /** `onChange` re-renders the panel after a sort or selection change. */
@@ -49,7 +35,7 @@ export class FindingsTable {
   }
 
   reset(): void {
-    this.sort = null;
+    this.direction = 'desc';
     this.unticked.clear();
   }
 
@@ -60,17 +46,14 @@ export class FindingsTable {
     return table;
   }
 
+  /** Risk order, then position in the prompt, so rows of equal risk read top to bottom. */
   private sorted(findings: readonly Finding[]): Finding[] {
-    const rows = [...findings];
-    if (!this.sort) return rows;
-    const { key, direction } = this.sort;
-    const sign = direction === 'asc' ? 1 : -1;
-    return rows.sort((a, b) => sign * compareBy[key](a, b) || a.start - b.start);
+    const sign = this.direction === 'asc' ? 1 : -1;
+    return [...findings].sort((a, b) => sign * (RISK_RANK[a.risk] - RISK_RANK[b.risk]) || a.start - b.start);
   }
 
-  private toggleSort(key: SortKey): void {
-    const flipped = this.sort?.key === key && this.sort.direction === 'asc' ? 'desc' : 'asc';
-    this.sort = { key, direction: flipped };
+  private toggleSort(): void {
+    this.direction = this.direction === 'desc' ? 'asc' : 'desc';
     this.onChange();
   }
 
@@ -79,8 +62,7 @@ export class FindingsTable {
       if (ticked) this.unticked.delete(keyOf(f));
       else this.unticked.add(keyOf(f));
     }
-    // A re-render replaces the switch, so let its slide finish first.
-    setTimeout(this.onChange, TOGGLE_SLIDE_MS);
+    this.onChange();
   }
 
   private head(findings: readonly Finding[], locked: boolean): HTMLTableSectionElement {
@@ -88,20 +70,17 @@ export class FindingsTable {
     const all = checkbox(`Select all ${findings.length} details`, selectedCount === findings.length, locked, (on) => this.setTicked(findings, on));
     all.indeterminate = selectedCount > 0 && selectedCount < findings.length;
 
+    const sort = document.createElement('button');
+    sort.type = 'button';
+    sort.className = 'sort';
+    sort.title = this.direction === 'desc' ? 'Highest risk first' : 'Lowest risk first';
+    sort.append('Risk', icon(this.direction === 'desc' ? 'chevronDown' : 'chevronUp', 12));
+    sort.addEventListener('click', () => this.toggleSort());
+    const riskHeader = cell('th', sort);
+    riskHeader.setAttribute('aria-sort', this.direction === 'desc' ? 'descending' : 'ascending');
+
     const row = document.createElement('tr');
-    row.append(cell('th', all));
-    for (const column of COLUMNS) {
-      const active = this.sort?.key === column.key ? this.sort.direction : null;
-      const button = document.createElement('button');
-      button.className = 'sort';
-      button.type = 'button';
-      button.append(column.title, icon(active === 'desc' ? 'chevronDown' : 'chevronUp', 13));
-      button.addEventListener('click', () => this.toggleSort(column.key));
-      const header = cell('th', button);
-      header.setAttribute('aria-sort', active === 'asc' ? 'ascending' : active === 'desc' ? 'descending' : 'none');
-      if (active) header.classList.add('sorted');
-      row.append(header);
-    }
+    row.append(cell('th', all), riskHeader, cell('th', 'Type'), cell('th', 'Value'));
     const head = document.createElement('thead');
     head.append(row);
     return head;
@@ -114,14 +93,16 @@ export class FindingsTable {
       const row = document.createElement('tr');
       if (!ticked) row.classList.add('unticked');
 
+      const risk = cell('td', dot(f.risk), RISK_LABEL[f.risk]);
+      risk.className = 'risk';
       const type = cell('td', humanize(f.label));
+      type.className = 'type';
       if (f.source === 'on-device') type.append(tag(NANO_TAG));
       const value = cell('td', f.value);
       value.className = 'value';
-      const risk = cell('td', dot(f.risk), RISK_LABEL[f.risk]);
-      risk.className = 'risk';
+      value.title = f.value;
 
-      row.append(cell('td', checkbox(`Mask ${humanize(f.label)}`, ticked, locked, (on) => this.setTicked([f], on))), type, value, risk);
+      row.append(cell('td', checkbox(`Mask ${humanize(f.label)}`, ticked, locked, (on) => this.setTicked([f], on))), risk, type, value);
       body.append(row);
     }
     return body;

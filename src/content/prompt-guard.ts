@@ -47,7 +47,9 @@ export class PromptGuard implements PanelHandlers {
         const rewrite = await this.ai.request({ kind: 'rewrite', maskedPrompt });
         this.update(review, { rewrite: { state: 'ready', ...rewrite } });
       } catch (e) {
-        this.update(review, { rewrite: { state: 'failed', error: errorMessage(e) } });
+        // The user gets a plain sentence; the technical cause goes to the console for debugging.
+        console.error('[Blackout] cloud rewrite failed:', errorMessage(e));
+        this.update(review, { rewrite: { state: 'failed' } });
       }
     });
   }

@@ -3,18 +3,62 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
     <title>Blackout setup</title>
     <style>
+      /* Design tokens. Every colour on the page comes from here; dark mode only swaps the values. */
       :root {
         --paper: #ffffff;
         --ink: #17123d;
-        --indigo: #2e2391;
         --muted: #6e6a8c;
         --rule: #dcd9ee;
+        --accent: #2e2391;
+        --accent-solid: #2e2391;
+        --on-accent: #ffffff;
+        --accent-glow: rgba(46, 35, 145, .24);
         --restored: #1e7f55;
         --error: #a3301c;
+        --surface: rgba(255, 255, 255, .96);
+        --dots: rgba(46, 35, 145, .12);
+        --ok-surface: #f4fbf7;  --ok-rule: #bfe5d2;    --ok-dots: rgba(30, 127, 85, .14);
+        --error-surface: #fff6f4; --error-rule: #efc4ba; --error-dots: rgba(163, 48, 28, .13);
+        --shadow: rgba(23, 18, 61, .08);
+        --mark-ring: rgba(23, 18, 61, .12);
+        --logo-filter: none;
+        /* Read by the background canvas. */
+        --field-text: #e9e7f2;
+        --field-secret: #cfcbe2;
+        --field-dots: #2e2391;
         --ease: cubic-bezier(.4, 0, .2, 1);
+        color-scheme: light;
       }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #0f0d1f;
+          --ink: #eceaf8;
+          --muted: #a19dbf;
+          --rule: #2c2850;
+          --accent: #a49cff;
+          --accent-solid: #4b3fd6;
+          --on-accent: #ffffff;
+          --accent-glow: rgba(75, 63, 214, .38);
+          --restored: #5fd39a;
+          --error: #ff8f78;
+          --surface: rgba(24, 21, 46, .96);
+          --dots: rgba(164, 156, 255, .16);
+          --ok-surface: #0f2219;  --ok-rule: #1f5a40;    --ok-dots: rgba(95, 211, 154, .16);
+          --error-surface: #26110d; --error-rule: #6b2a1f; --error-dots: rgba(255, 143, 120, .16);
+          --shadow: rgba(0, 0, 0, .45);
+          --mark-ring: rgba(255, 255, 255, .14);
+          /* The indigo mark disappears on near-black; lift it without redrawing it. */
+          --logo-filter: brightness(1.9) saturate(1.1);
+          --field-text: #1d1a35;
+          --field-secret: #322d5a;
+          --field-dots: #8a80ff;
+          color-scheme: dark;
+        }
+      }
+
       * { box-sizing: border-box; }
       html, body { height: 100%; margin: 0; overflow: hidden; }
       body { background: var(--paper); color: var(--ink); font: 17px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
@@ -26,59 +70,60 @@
       #field { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
       /* Clears the text wall behind the centre so the setup reads first. */
       .veil { position: fixed; inset: 0; pointer-events: none;
-              background: radial-gradient(ellipse 44% 52% at 50% 50%, #fff 55%, rgba(255, 255, 255, 0) 100%); }
+              background: radial-gradient(ellipse 44% 52% at 50% 50%, var(--paper) 55%, transparent 100%); }
 
       .stage { position: relative; height: 100%; display: grid; place-items: center; text-align: center; padding: 24px; pointer-events: none; }
       .center { pointer-events: auto; width: min(760px, 100%); }
 
       .wordmark { display: inline-flex; align-items: center; gap: clamp(12px, 2vw, 20px); margin-bottom: 36px; }
-      .wordmark img { width: clamp(56px, 8vw, 88px); height: auto; }
+      .wordmark img { width: clamp(56px, 8vw, 88px); height: auto; filter: var(--logo-filter); }
       .wordmark span { font: 800 clamp(52px, 9vw, 96px)/1 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; letter-spacing: -0.045em; }
 
       h1 { font: 650 clamp(24px, 3.2vw, 32px)/1.2 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; letter-spacing: -0.02em; margin: 0 0 10px; }
       h1 .quiet { color: var(--muted); }
       .lede { color: var(--muted); margin: 0 0 32px; }
 
-      button { font-family: inherit; font-size: 17px; font-weight: 600; line-height: 1; color: #fff; background: var(--indigo);
+      button { font-family: inherit; font-size: 17px; font-weight: 600; line-height: 1; color: var(--on-accent); background: var(--accent-solid);
                border: 0; border-radius: 999px; padding: 20px 36px; min-width: 300px; cursor: pointer;
-               box-shadow: 0 8px 24px rgba(46, 35, 145, .22), inset 0 1px 0 rgba(255, 255, 255, .18);
-               transition: transform .15s ease, box-shadow .15s ease, background .15s ease; }
-      button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 12px 30px rgba(46, 35, 145, .3), inset 0 1px 0 rgba(255, 255, 255, .18); }
-      button:active:not(:disabled) { transform: translateY(0); box-shadow: 0 4px 12px rgba(46, 35, 145, .25); }
+               box-shadow: 0 8px 24px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, .18);
+               transition: transform .15s var(--ease), box-shadow .15s var(--ease); }
+      button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 12px 30px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, .18); }
+      button:active:not(:disabled) { transform: translateY(0); }
       button:focus-visible { outline: 3px solid var(--rule); outline-offset: 4px; }
       button:disabled { opacity: .65; cursor: progress; }
-      button[data-done] { background: var(--restored); box-shadow: 0 8px 24px rgba(30, 127, 85, .2); cursor: default; }
+      button[data-done] { background: var(--restored); color: var(--paper); box-shadow: none; cursor: default; opacity: 1; }
 
-      /* Status notice: same pill, dot texture and left-to-right reveal as the sites bar, so it reads as part of the page. */
+      /* A dotted pill: the shared surface for the status notice and the sites bar. */
+      .pill-surface { border: 1px solid var(--rule); box-shadow: 0 6px 20px var(--shadow);
+                      background: radial-gradient(circle, var(--dots) 0.8px, transparent 1.1px) 0 0 / 4px 4px, var(--surface); }
+
+      /* Status notice, revealed left to right like the sites bar. */
       #status { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); margin: 0; z-index: 1;
                 display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 32px);
                 padding: 10px 20px 10px 16px; border-radius: 999px; font-size: 14.5px; line-height: 1.4; color: var(--ink);
-                background: radial-gradient(circle, rgba(46, 35, 145, .12) 0.8px, transparent 1.1px) 0 0 / 4px 4px, rgba(255, 255, 255, .96);
-                border: 1px solid var(--rule); box-shadow: 0 6px 20px rgba(23, 18, 61, .08);
                 clip-path: inset(0 100% 0 0 round 999px); transition: clip-path .55s var(--ease); }
       #status:not(:empty) { clip-path: inset(0 0 0 0 round 999px); }
-      #status .state { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--indigo); }
-      #status[data-tone="ok"] { border-color: #bfe5d2;
-        background: radial-gradient(circle, rgba(30, 127, 85, .14) 0.8px, transparent 1.1px) 0 0 / 4px 4px, #f4fbf7; }
+      #status .state { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--accent); }
+      #status b { font-weight: 600; white-space: nowrap; }
+      #status .detail { color: var(--muted); }
+      #status[data-tone="ok"] { border-color: var(--ok-rule);
+        background: radial-gradient(circle, var(--ok-dots) 0.8px, transparent 1.1px) 0 0 / 4px 4px, var(--ok-surface); }
       #status[data-tone="ok"] .state { background: var(--restored); }
       #status[data-tone="ok"] b { color: var(--restored); }
-      #status[data-tone="error"] { border-color: #efc4ba;
-        background: radial-gradient(circle, rgba(163, 48, 28, .13) 0.8px, transparent 1.1px) 0 0 / 4px 4px, #fff6f4; }
+      #status[data-tone="error"] { border-color: var(--error-rule);
+        background: radial-gradient(circle, var(--error-dots) 0.8px, transparent 1.1px) 0 0 / 4px 4px, var(--error-surface); }
       #status[data-tone="error"] b { color: var(--error); }
       /* Errors get a "!" badge so they never read as a neutral note. */
       #status[data-tone="error"] .state { width: 18px; height: 18px; display: grid; place-items: center; background: var(--error);
-                                          color: #fff; font-size: 12px; font-weight: 800; line-height: 1; }
+                                          color: var(--paper); font-size: 12px; font-weight: 800; line-height: 1; }
       #status[data-tone="error"] .state::before { content: "!"; }
-      #status b { font-weight: 600; white-space: nowrap; }
-      #status .detail { color: var(--muted); }
 
-      /* Collapsed: a quiet row of site marks. Hover or keyboard focus fades a pill in behind it and opens the names. */
+      /* Collapsed: a quiet row of site marks. Hover or keyboard focus reveals the pill behind it and opens the names. */
       .sites { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; white-space: nowrap; align-items: center; gap: 10px;
                padding: 7px 16px 7px 18px; font-size: 14px; color: var(--muted); }
-      /* The pill's background is revealed left to right as a fine dot texture, then settles. */
-      .sites::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 999px; border: 1px solid var(--rule);
-                       background: radial-gradient(circle, rgba(46, 35, 145, .14) 0.8px, transparent 1.1px) 0 0 / 4px 4px, rgba(255, 255, 255, .94);
-                       box-shadow: 0 6px 20px rgba(23, 18, 61, .08);
+      .sites::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 999px;
+                       border: 1px solid var(--rule); box-shadow: 0 6px 20px var(--shadow);
+                       background: radial-gradient(circle, var(--dots) 0.8px, transparent 1.1px) 0 0 / 4px 4px, var(--surface);
                        clip-path: inset(0 100% 0 0 round 999px); transition: clip-path .55s var(--ease); }
       .sites:hover::before, .sites:focus-within::before { clip-path: inset(0 0 0 0 round 999px); }
       .sites > span { transition: color .5s var(--ease); }
@@ -86,8 +131,8 @@
       .site { display: inline-flex; align-items: center; color: var(--muted); text-decoration: none; font-weight: 600;
               border-radius: 6px; padding: 2px; transition: color .2s; }
       .site:hover { color: var(--ink); }
-      .site:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
-      .mark { width: 20px; height: 20px; border-radius: 5px; display: block; box-shadow: 0 0 0 1px rgba(23, 18, 61, .1), 0 1px 3px rgba(23, 18, 61, .18);
+      .site:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .mark { width: 20px; height: 20px; border-radius: 5px; display: block; box-shadow: 0 0 0 1px var(--mark-ring), 0 1px 3px var(--shadow);
               transition: transform .5s var(--ease); }
       .site:hover .mark { transform: scale(1.06); }
       /* Width opens smoothly from zero: a grid track animating 0fr -> 1fr. */
@@ -111,25 +156,24 @@
         h1 { font-size: 23px; text-wrap: balance; }
         .lede { font-size: 15.5px; margin-bottom: 24px; }
         button { width: 100%; min-width: 0; padding: 18px 24px; }
-        .veil { background: radial-gradient(ellipse 90% 48% at 50% 50%, #fff 60%, rgba(255, 255, 255, 0) 100%); }
-        #status { left: 16px; right: 16px; transform: none; width: auto; max-width: none; align-items: flex-start;
+        .veil { background: radial-gradient(ellipse 90% 48% at 50% 50%, var(--paper) 60%, transparent 100%); }
+        #status { left: 16px; right: 16px; bottom: 64px; transform: none; width: auto; max-width: none; align-items: flex-start;
                   border-radius: 18px; flex-wrap: wrap; row-gap: 2px; padding: 12px 16px; text-align: left; clip-path: inset(0 100% 0 0 round 18px); }
         #status:not(:empty) { clip-path: inset(0 0 0 0 round 18px); }
         #status .state { margin-top: 6px; }
         #status[data-tone="error"] .state { margin-top: 1px; }
         #status b { white-space: normal; flex: 1; }
         #status .detail { flex-basis: 100%; padding-left: 28px; }
-        .sites { bottom: 14px; white-space: nowrap; gap: 8px; padding: 6px 14px; }
+        .sites { bottom: 14px; gap: 8px; padding: 6px 14px; }
         .sites::before { clip-path: inset(0 0 0 0 round 999px); }
         .sites > span { color: var(--ink); }
-        #status { bottom: 64px; }
       }
-      /* Short screens (landscape phones): let the page scroll instead of clipping, and keep the notice in the flow. */
+      /* Short screens (landscape phones): let the page scroll instead of clipping. */
       @media (max-height: 560px) {
         html, body { overflow: auto; }
         .stage { height: auto; min-height: 100dvh; padding-bottom: 120px; }
       }
-      @media (prefers-reduced-motion: reduce) { #status, button, .sites, .sites::before, .name, .name > span { transition: none; } }
+      @media (prefers-reduced-motion: reduce) { #status, button, .sites, .sites::before, .name, .name > span, .mark { transition: none; } }
     </style>
   </head>
   <body>
@@ -141,7 +185,7 @@
         <h1>Ask AI anything. <span class="quiet">Keep the details to yourself.</span></h1>
         <p class="lede">Private details are masked before your prompt leaves Chrome.</p>
         <button id="enable" type="button" autofocus>Turn on on-device detection</button>
-        <p id="status" role="status" aria-live="polite"></p>
+        <p id="status" class="pill-surface" role="status" aria-live="polite"></p>
       </main>
     </div>
     <nav class="sites" aria-label="Supported chatbots">

@@ -1,7 +1,7 @@
 import { createFirebaseAI } from '../ai/firebase';
 import { NANO_LANGUAGE_OPTIONS, OnDeviceDetector } from '../ai/detector';
 import { errorMessage } from '../shared/messages';
-import { RedactionField } from './redaction-field';
+import { RedactionField, type FieldColors } from './redaction-field';
 
 const PENDING_DELAY_MS = 500;
 
@@ -76,8 +76,16 @@ const element = <T extends HTMLElement>(id: string): T => {
   return found as T;
 };
 
-const field = new RedactionField(element('field'), { text: '#e9e7f2', secret: '#cfcbe2', bar: '#2e2391' });
+/** The canvas can't use CSS variables directly, so it reads the page's tokens and re-reads them when the theme flips. */
+function readFieldColors(): FieldColors {
+  const tokens = getComputedStyle(document.documentElement);
+  const token = (name: string) => tokens.getPropertyValue(name).trim();
+  return { text: token('--field-text'), secret: token('--field-secret'), bar: token('--field-dots') };
+}
+
+const field = new RedactionField(element('field'), readFieldColors());
 field.start();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => field.setColors(readFieldColors()));
 
 try {
   new OnboardingPage(new OnDeviceDetector(createFirebaseAI()), field, element('enable'), element('status')).start();

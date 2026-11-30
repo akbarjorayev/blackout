@@ -50,6 +50,12 @@ function seededRandom(seed: number): () => number {
   };
 }
 
+export interface FieldColors {
+  readonly text: string;
+  readonly secret: string;
+  readonly bar: string;
+}
+
 export class RedactionField {
   private readonly context: CanvasRenderingContext2D;
   private fragments: Fragment[] = [];
@@ -59,7 +65,7 @@ export class RedactionField {
 
   constructor(
     private readonly canvas: HTMLCanvasElement,
-    private readonly colors: { text: string; secret: string; bar: string },
+    private colors: FieldColors,
   ) {
     const context = canvas.getContext('2d');
     if (!context) throw new Error('Canvas 2D is not available.');
@@ -72,6 +78,11 @@ export class RedactionField {
     addEventListener('pointermove', (e) => (this.pointer = { x: e.clientX, y: e.clientY }));
     document.addEventListener('pointerleave', () => (this.pointer = null));
     requestAnimationFrame((t) => this.frame(t));
+  }
+
+  /** Called when the system theme changes; the next frame uses the new colours. */
+  setColors(colors: FieldColors): void {
+    this.colors = colors;
   }
 
   /** Redacts every private fragment for a moment, as a response to the user turning protection on. */

@@ -10,6 +10,7 @@
       body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #151413; color: var(--ink);
              font: 16px/1.55 ui-sans-serif, system-ui, "Segoe UI", sans-serif; }
       main { width: min(620px, 92vw); padding: 48px 0; }
+      .mark { width: 76px; height: 76px; display: grid; place-items: center; background: #fff; border-radius: 20px; margin-bottom: 24px; }
       h1 { font: 800 56px/1 ui-serif, Georgia, serif; letter-spacing: -0.03em; margin: 0 0 20px; }
       .redact { background: var(--ink); color: transparent; border-radius: 2px; padding: 0 .1em; user-select: none; }
       p.lede { font-size: 19px; color: #d8d4cb; margin: 0 0 32px; }
@@ -25,6 +26,7 @@
   </head>
   <body>
     <main>
+      <div class="mark"><img src="/icons/icon-128.png" alt="" width="56" height="56" /></div>
       <h1>Black<span class="redact">out</span></h1>
       <p class="lede">Your passport number, phone and diagnosis don't belong on an AI company's servers.
         Blackout catches them before you hit send, masks them, and puts them back in the reply, locally.</p>

@@ -1,5 +1,6 @@
 import type { InferenceSource } from 'firebase/ai';
 import type { Finding, Risk } from '../shared/finding';
+import { icon, type IconName } from './icons';
 import type { OnDeviceStatus } from './prompt-scanner';
 
 export type RewriteView =
@@ -21,10 +22,10 @@ export interface PanelHandlers {
   edit(): void;
 }
 
-const ON_DEVICE_STATUS: Record<OnDeviceStatus, { headline: string; detail: string }> = {
-  scanning: { headline: 'Checking on this device…', detail: 'Nothing leaves Chrome.' },
-  on: { headline: 'Checked on this device.', detail: 'Your prompt never left Chrome.' },
-  off: { headline: "Gemini Nano isn't available here.", detail: 'Pattern checks only.' },
+const ON_DEVICE_STATUS: Record<OnDeviceStatus, { icon: IconName; headline: string; detail: string }> = {
+  scanning: { icon: 'shield', headline: 'Checking on this device…', detail: 'Nothing leaves Chrome.' },
+  on: { icon: 'shieldCheck', headline: 'Checked on this device.', detail: 'Your prompt never left Chrome.' },
+  off: { icon: 'shieldOff', headline: "Gemini Nano isn't available here.", detail: 'Pattern checks only.' },
 };
 
 const REWRITE_SOURCE: Record<InferenceSource, string> = {
@@ -84,24 +85,28 @@ const STYLES = `
   header img { width: 26px; height: 26px; flex: none; filter: var(--logo-filter); -webkit-user-drag: none; }
   h2 { flex: 1; margin: 0; font: 650 17px/1.3 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; letter-spacing: -0.01em; }
   button.close { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border: 0; background: transparent;
-    color: var(--muted); font-size: 20px; line-height: 1; box-shadow: none; }
+    color: var(--muted); box-shadow: none; }
   button.close:hover { background: var(--hover); color: var(--ink); }
 
   .status { display: flex; align-items: center; gap: 9px; margin: 0 0 14px; padding: 8px 14px 8px 12px; border-radius: 999px;
     border: 1px solid var(--rule); font-size: 13.5px;
     background: radial-gradient(circle, var(--dots) 0.8px, transparent 1.1px) 0 0 / 4px 4px, var(--surface); }
-  .status .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--accent); }
-  .status[data-tone="on"] .dot { background: var(--restored); }
-  .status[data-tone="off"] .dot { background: transparent; box-shadow: inset 0 0 0 2px var(--muted); }
+  .status .icon { flex: none; color: var(--accent); }
+  .status[data-tone="on"] .icon { color: var(--restored); }
+  .status[data-tone="off"] .icon { color: var(--muted); }
   .status b { font-weight: 600; white-space: nowrap; }
   .status .detail { color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   header, .status, .rewrite, .actions { flex: none; }
-  ul { list-style: none; margin: 0 -6px 14px 0; padding: 0 6px 0 0; display: grid; gap: 4px; align-content: start;
-    flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-    scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
-  ul.overflowing { mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
-  ul.overflowing.at-end { mask-image: none; }
+  /* The list scrolls inside a wrapper whose edge fades ease in and out with the scroll position. */
+  .list { position: relative; flex: 0 1 auto; min-height: 0; display: flex; margin: 0 -6px 14px 0; }
+  .list::before, .list::after { content: ""; position: absolute; left: 0; right: 10px; height: 32px; z-index: 1;
+    pointer-events: none; opacity: 0; transition: opacity .3s var(--ease); }
+  .list::before { top: 0; background: linear-gradient(var(--paper), transparent); }
+  .list::after { bottom: 0; background: linear-gradient(transparent, var(--paper)); }
+  .list.fade-top::before, .list.fade-bottom::after { opacity: 1; }
+  ul { list-style: none; margin: 0; padding: 0 6px 0 0; flex: 1; display: grid; gap: 4px; align-content: start;
+    min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
   li { display: grid; grid-template-columns: 8px auto 1fr auto; align-items: center; gap: 10px; padding: 7px 12px; border-radius: 12px; background: var(--row); }
   .risk { width: 8px; height: 8px; border-radius: 50%; }
   .risk[data-risk="high"] { background: var(--error); }
@@ -111,9 +116,10 @@ const STYLES = `
   .value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
   .src { font-size: 12px; color: var(--muted); padding: 2px 9px; border-radius: 999px; border: 1px solid var(--rule); background: var(--chip); }
 
-  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .actions .push { margin-left: auto; }
-  button { font: 600 14px/1 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; border-radius: 999px; cursor: pointer;
+  /* Escape hatch on the left, the real choices on the right with the main action last. */
+  .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+  .actions .start { margin-right: auto; }
+  button { display: inline-flex; align-items: center; gap: 8px; font: 600 14px/1 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; border-radius: 999px; cursor: pointer;
     padding: 12px 18px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink);
     transition: transform .15s var(--ease), box-shadow .15s var(--ease), background .15s var(--ease); }
   button:hover { background: var(--hover); }
@@ -121,22 +127,22 @@ const STYLES = `
   button.primary { background: var(--accent-solid); color: var(--on-accent); border-color: var(--accent-solid);
     box-shadow: 0 6px 18px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, .18); }
   button.primary:hover { transform: translateY(-1px); background: var(--accent-solid); box-shadow: 0 10px 24px var(--accent-glow); }
-  button.quiet { border-color: transparent; background: transparent; color: var(--muted); padding: 12px 8px; }
+  button.quiet { border-color: transparent; background: transparent; color: var(--muted); padding: 12px 6px; }
+  button .icon { flex: none; }
   button.quiet:hover { color: var(--ink); background: transparent; }
   button:disabled { opacity: .6; cursor: progress; transform: none; }
 
   .rewrite { margin: 0 0 16px; padding: 14px; border-radius: 18px; border: 1px solid var(--rule);
     background: radial-gradient(circle, var(--dots) 0.8px, transparent 1.1px) 0 0 / 4px 4px, var(--surface); }
-  .rewrite .source { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
-  .rewrite .source::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .rewrite .source { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted); margin-bottom: 8px; }
+  .rewrite .source .icon { color: var(--accent); }
   .rewrite pre { margin: 0 0 12px; white-space: pre-wrap; font: 14px/1.55 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: var(--ink); }
   .rewrite.failed { display: flex; gap: 10px; align-items: flex-start; border-color: var(--error-rule); color: var(--error);
     background: radial-gradient(circle, var(--error-dots) 0.8px, transparent 1.1px) 0 0 / 4px 4px, var(--error-surface); }
-  .rewrite.failed .badge { flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
-    background: var(--error); color: var(--paper); font-size: 12px; font-weight: 800; }
-  .rewrite.failed span:last-child { color: var(--ink); }
+  .rewrite.failed .icon { flex: none; color: var(--error); margin-top: 1px; }
+  .rewrite.failed span { color: var(--ink); }
 
-  @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { button, .list::before, .list::after { transition: none; } }
 `;
 
 type Child = Node | string;
@@ -190,21 +196,23 @@ export class InterceptPanel {
       document.body.append(this.host);
       document.addEventListener('keydown', this.onKeyDown, true);
     }
-    const list = this.root.querySelector<HTMLElement>('ul');
-    if (list) this.updateFade(list);
+    const wrapper = this.root.querySelector<HTMLElement>('.list');
+    if (wrapper) this.updateFades(wrapper);
   }
 
-  /** Fades the list's bottom edge only while more findings are hidden below. */
-  private updateFade(list: HTMLElement): void {
-    const overflowing = list.scrollHeight > list.clientHeight + 1;
-    list.classList.toggle('overflowing', overflowing);
-    list.classList.toggle('at-end', list.scrollTop + list.clientHeight >= list.scrollHeight - 1);
+  /** Shows each edge fade only while findings are hidden past that edge; CSS eases the change. */
+  private updateFades(wrapper: HTMLElement): void {
+    const list = wrapper.firstElementChild as HTMLElement;
+    const hiddenBelow = list.scrollHeight - list.clientHeight - list.scrollTop;
+    wrapper.classList.toggle('fade-top', list.scrollTop > 1);
+    wrapper.classList.toggle('fade-bottom', hiddenBelow > 1);
   }
 
   private findingsList(findings: readonly Finding[]): HTMLElement {
     const list = el('ul', {}, ...findings.map((f) => this.findingRow(f)));
-    list.addEventListener('scroll', () => this.updateFade(list), { passive: true });
-    return list;
+    const wrapper = el('div', { class: 'list' }, list);
+    list.addEventListener('scroll', () => this.updateFades(wrapper), { passive: true });
+    return wrapper;
   }
 
   close(): void {
@@ -218,7 +226,7 @@ export class InterceptPanel {
     return el(
       'div',
       { class: 'card' },
-      el('header', {}, this.logo(), el('h2', {}, title), el('button', { class: 'close', label: 'Back to editing', title: 'Back to editing (Esc)', onclick: () => this.handlers.edit() }, '×')),
+      el('header', {}, this.logo(), el('h2', {}, title), el('button', { class: 'close', label: 'Back to editing', title: 'Back to editing (Esc)', onclick: () => this.handlers.edit() }, icon('close', 18))),
       this.status(view.onDevice),
       ...(count > 0 ? [this.findingsList(view.findings)] : []),
       ...(view.rewrite ? [this.rewriteBox(view.rewrite)] : []),
@@ -235,8 +243,8 @@ export class InterceptPanel {
   }
 
   private status(onDevice: OnDeviceStatus): HTMLElement {
-    const { headline, detail } = ON_DEVICE_STATUS[onDevice];
-    return el('div', { class: 'status', data: { tone: onDevice } }, el('span', { class: 'dot' }), el('b', {}, headline), el('span', { class: 'detail' }, detail));
+    const status = ON_DEVICE_STATUS[onDevice];
+    return el('div', { class: 'status', data: { tone: onDevice } }, icon(status.icon), el('b', {}, status.headline), el('span', { class: 'detail' }, status.detail));
   }
 
   private findingRow(finding: Finding): HTMLElement {
@@ -254,38 +262,38 @@ export class InterceptPanel {
   private rewriteBox(rewrite: RewriteView): HTMLElement {
     switch (rewrite.state) {
       case 'loading':
-        return el('div', { class: 'rewrite' }, el('div', { class: 'source' }, REWRITE_SOURCE.in_cloud), 'Rewriting…');
+        return el('div', { class: 'rewrite' }, el('div', { class: 'source' }, icon('pen', 14), REWRITE_SOURCE.in_cloud), 'Rewriting…');
       case 'failed':
         return el(
           'div',
           { class: 'rewrite failed' },
-          el('span', { class: 'badge' }, '!'),
+          icon('alert'),
           el('span', {}, "Couldn't reach the cloud model, so nothing was sent. You can still mask and send."),
         );
       case 'ready':
-        return el('div', { class: 'rewrite' }, el('div', { class: 'source' }, REWRITE_SOURCE[rewrite.source]), el('pre', {}, rewrite.text));
+        return el('div', { class: 'rewrite' }, el('div', { class: 'source' }, icon('pen', 14), REWRITE_SOURCE[rewrite.source]), el('pre', {}, rewrite.text));
     }
   }
 
-  /** Two real choices plus a quiet escape hatch; Edit lives in the header's close button and on Esc. */
+  /** A quiet escape hatch on the left, the real choices on the right with the main one last. Edit lives in the header (and Esc). */
   private actions(hasFindings: boolean, rewrite: RewriteView | undefined): HTMLElement {
     if (!hasFindings) {
-      return el('div', { class: 'actions' }, el('button', { class: 'push quiet', onclick: () => this.handlers.sendAnyway() }, 'Send without waiting'));
+      return el('div', { class: 'actions' }, el('button', { onclick: () => this.handlers.sendAnyway() }, 'Send without waiting', icon('send')));
     }
     if (rewrite?.state === 'ready') {
       return el(
         'div',
         { class: 'actions' },
-        el('button', { class: 'primary', onclick: () => this.handlers.useRewrite() }, 'Send rewritten version'),
-        el('button', { onclick: () => this.handlers.maskAndSend() }, 'Just mask & send'),
+        el('button', { class: 'quiet start', onclick: () => this.handlers.maskAndSend() }, 'Just mask & send'),
+        el('button', { class: 'primary', onclick: () => this.handlers.useRewrite() }, 'Send rewritten version', icon('send')),
       );
     }
     return el(
       'div',
       { class: 'actions' },
-      el('button', { class: 'primary', onclick: () => this.handlers.maskAndSend() }, 'Mask & send'),
-      el('button', { title: REWRITE_HINT, disabled: rewrite?.state === 'loading', onclick: () => this.handlers.makeSafe() }, 'Rewrite safely'),
-      el('button', { class: 'push quiet', onclick: () => this.handlers.sendAnyway() }, 'Send original'),
+      el('button', { class: 'quiet start', onclick: () => this.handlers.sendAnyway() }, 'Send original'),
+      el('button', { title: REWRITE_HINT, disabled: rewrite?.state === 'loading', onclick: () => this.handlers.makeSafe() }, icon('pen'), 'Rewrite safely'),
+      el('button', { class: 'primary', onclick: () => this.handlers.maskAndSend() }, 'Mask & send', icon('send')),
     );
   }
 }

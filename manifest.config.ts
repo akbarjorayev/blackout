@@ -14,7 +14,7 @@ export default defineManifest({
   permissions: ['offscreen'],
   content_scripts: [
     {
-      matches: ['https://gemini.google.com/*'],
+      matches: ['https://gemini.google.com/*', 'https://chatgpt.com/*', 'https://chat.openai.com/*', 'https://claude.ai/*'],
       js: ['src/content/main.ts'],
       run_at: 'document_idle',
     },

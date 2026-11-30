@@ -2,7 +2,7 @@ import { createFirebaseAI } from '../ai/firebase';
 import { OnDeviceDetector } from '../ai/detector';
 import { errorMessage } from '../shared/messages';
 
-/** The "Enable on-device protection" step: Chrome only starts a Nano download from a user click. */
+/** The "Turn on on-device detection" step: Chrome only starts a Nano download from a user click. */
 class OnboardingPage {
   constructor(
     private readonly detector: OnDeviceDetector,
@@ -16,14 +16,14 @@ class OnboardingPage {
 
   private async enable(): Promise<void> {
     this.button.disabled = true;
-    this.show('Preparing Gemini Nano…', 'pending');
+    this.show('Getting Gemini Nano ready…', 'pending');
     try {
       await this.detector.prepare((fraction) => this.show(`Downloading Gemini Nano… ${Math.round(fraction * 100)}%`, 'pending'));
-      this.show('🔒 On-device protection is on. Open gemini.google.com and try it.', 'ok');
+      this.show('On-device detection is on. Open Gemini, ChatGPT or Claude and type as usual.', 'ok');
     } catch (e) {
       this.button.disabled = false;
       const chromeSays = await describeChromeAvailability();
-      this.show(`Gemini Nano isn't available here (${errorMessage(e)}; Chrome says: ${chromeSays}). Blackout will run in regex-only mode. See README for chrome://flags setup.`, 'error');
+      this.show(`Gemini Nano can't run in this Chrome (${errorMessage(e)}; Chrome says: ${chromeSays}). Blackout still masks card numbers, IDs, phones, emails and API keys. To turn on name and address detection, follow the Gemini Nano steps in the README.`, 'error');
     }
   }
 

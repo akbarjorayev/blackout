@@ -1,12 +1,12 @@
 import type { PlaceholderVault } from '../detect/placeholder-vault';
-import type { GeminiPage } from './gemini-page';
+import type { ChatPage } from './chat-page';
 
 const HIGHLIGHT_NAME = 'blackout-restored';
 const HIGHLIGHT_STYLE = `::highlight(${HIGHLIGHT_NAME}) { background-color: rgba(87, 214, 141, 0.28); color: inherit; }`;
 
 /**
- * Puts real values back into the page as Gemini streams its reply ("Dear [PERSON_NAME_1]" -> "Dear Aziza").
- * Only text node values are changed, never the DOM structure, so Gemini's own rendering keeps working.
+ * Puts real values back into the page as the chatbot streams its reply ("Dear [PERSON_NAME_1]" -> "Dear Aziza").
+ * Only text node values are changed, never the DOM structure, so the site's own rendering keeps working.
  * Restored values are marked with the CSS Custom Highlight API, which also leaves the DOM alone.
  * The prompt box is skipped: it must keep the masked text that's about to be sent.
  */
@@ -16,7 +16,7 @@ export class ReplyUnmasker {
 
   constructor(
     private readonly vault: PlaceholderVault,
-    private readonly page: GeminiPage,
+    private readonly page: ChatPage,
   ) {}
 
   start(): void {

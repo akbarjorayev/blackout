@@ -1,7 +1,7 @@
 import type { PlaceholderVault } from '../detect/placeholder-vault';
 import { errorMessage } from '../shared/messages';
 import type { AiClient } from './ai-client';
-import type { GeminiPage } from './gemini-page';
+import type { ChatPage } from './chat-page';
 import { InterceptPanel, type PanelHandlers, type PanelView } from './intercept-panel';
 import type { PromptScanner } from './prompt-scanner';
 
@@ -13,7 +13,7 @@ interface Review {
 }
 
 /**
- * Watches Gemini's prompt box: prefetches on-device scans while the user types,
+ * Watches the chatbot's prompt box: prefetches on-device scans while the user types,
  * holds back Send while anything risky is in the prompt, and carries out the panel choices.
  */
 export class PromptGuard implements PanelHandlers {
@@ -23,7 +23,7 @@ export class PromptGuard implements PanelHandlers {
   private prefetchTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
-    private readonly page: GeminiPage,
+    private readonly page: ChatPage,
     private readonly scanner: PromptScanner,
     private readonly vault: PlaceholderVault,
     private readonly ai: AiClient,

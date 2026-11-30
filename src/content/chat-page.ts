@@ -1,13 +1,9 @@
-/**
- * Everything that knows about gemini.google.com's DOM. When Gemini ships a redesign,
- * this is the only file that should need to change.
- */
-const SELECTORS = {
-  editor: 'rich-textarea .ql-editor[contenteditable="true"]',
-  sendButton: 'button.send-button, button[aria-label="Send message"]',
-} as const;
+import type { ChatSiteProfile } from './chat-sites';
 
-export class GeminiPage {
+/** Everything that touches a chatbot's DOM, driven by that site's selector profile. */
+export class ChatPage {
+  constructor(private readonly site: ChatSiteProfile) {}
+
   isInsideEditor(node: EventTarget | Node | null): boolean {
     const editor = this.editor();
     return !!editor && node instanceof Node && editor.contains(node);
@@ -17,17 +13,16 @@ export class GeminiPage {
     return !!node.parentElement?.closest('[contenteditable="true"]');
   }
 
-  /** While a reply streams, Gemini turns the send button into Stop; that click must pass through. */
   isSendButton(target: EventTarget | null): boolean {
-    const button = target instanceof Element ? target.closest(SELECTORS.sendButton) : null;
-    return !!button && !/stop/i.test(button.getAttribute('aria-label') ?? '') && !button.classList.contains('stop');
+    const button = target instanceof Element ? target.closest(this.site.sendButton) : null;
+    return !!button && !button.matches(this.site.stopButton);
   }
 
   promptText(): string {
     return this.editor()?.innerText.trimEnd() ?? '';
   }
 
-  /** Goes through execCommand so Gemini's Quill editor sees a real edit and updates its model. */
+  /** Goes through execCommand so the site's editor (Quill, ProseMirror) sees a real edit and updates its model. */
   replacePrompt(text: string): void {
     const editor = this.requireEditor();
     editor.focus();
@@ -39,8 +34,8 @@ export class GeminiPage {
   submit(): Promise<void> {
     return new Promise((resolve, reject) =>
       requestAnimationFrame(() => {
-        const button = document.querySelector<HTMLButtonElement>(SELECTORS.sendButton);
-        if (!button) return reject(new Error('Blackout could not find Gemini\'s send button.'));
+        const button = document.querySelector<HTMLButtonElement>(this.site.sendButton);
+        if (!button) return reject(new Error(`Blackout could not find ${this.site.name}'s send button.`));
         button.click();
         // selectAll in replacePrompt would otherwise leave a stray selection on the sent message.
         window.getSelection()?.removeAllRanges();
@@ -50,12 +45,12 @@ export class GeminiPage {
   }
 
   private editor(): HTMLElement | null {
-    return document.querySelector<HTMLElement>(SELECTORS.editor);
+    return document.querySelector<HTMLElement>(this.site.editor);
   }
 
   private requireEditor(): HTMLElement {
     const editor = this.editor();
-    if (!editor) throw new Error('Blackout could not find Gemini\'s prompt box.');
+    if (!editor) throw new Error(`Blackout could not find ${this.site.name}'s prompt box.`);
     return editor;
   }
 }

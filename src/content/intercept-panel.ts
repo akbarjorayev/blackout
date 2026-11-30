@@ -26,7 +26,7 @@ const RISK_COLOR: Record<Risk, string> = { high: '#ff4d3d', medium: '#ff9f1c', l
 const ON_DEVICE_STATUS: Record<OnDeviceStatus, string> = {
   scanning: '🔒 Gemini Nano is scanning on your device…',
   on: '🔒 Scanned on-device with Gemini Nano. Nothing left your computer.',
-  off: '⚠ Gemini Nano unavailable: regex-only mode (cards, IDs, phones, emails, keys).',
+  off: '⚠ Gemini Nano unavailable: checking card numbers, IDs, phones, emails and keys only.',
 };
 
 const BADGE: Record<InferenceSource, string> = {

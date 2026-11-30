@@ -1,6 +1,8 @@
 import { defineManifest } from '@crxjs/vite-plugin';
 import pkg from './package.json' with { type: 'json' };
 
+const CHAT_SITES = ['https://gemini.google.com/*', 'https://chatgpt.com/*', 'https://chat.openai.com/*', 'https://claude.ai/*'];
+
 export default defineManifest({
   manifest_version: 3,
   name: 'Blackout',
@@ -14,9 +16,11 @@ export default defineManifest({
   permissions: ['offscreen'],
   content_scripts: [
     {
-      matches: ['https://gemini.google.com/*', 'https://chatgpt.com/*', 'https://chat.openai.com/*', 'https://claude.ai/*'],
+      matches: CHAT_SITES,
       js: ['src/content/main.ts'],
       run_at: 'document_idle',
     },
   ],
+  // The in-chat panel shows the Blackout logo.
+  web_accessible_resources: [{ resources: ['icons/icon-32.png'], matches: CHAT_SITES }],
 });

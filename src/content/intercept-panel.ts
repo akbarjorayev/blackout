@@ -276,13 +276,14 @@ export class InterceptPanel {
 
   private card(view: PanelView): HTMLElement {
     const count = view.findings.length;
-    const title = count > 0 ? `${count} private detail${count === 1 ? '' : 's'} in this prompt` : 'Checking your prompt…';
+    // The guard only opens the panel when something was found.
+    const title = `${count} private detail${count === 1 ? '' : 's'} in this prompt`;
     return el(
       'div',
       { class: 'card' },
       el('header', {}, this.logo(), el('h2', {}, title), el('button', { class: 'close', label: 'Back to editing', title: 'Back to editing (Esc)', onclick: () => this.handlers.edit() }, icon('close', 18))),
       this.status(view.onDevice),
-      ...(count > 0 ? [this.findingsList(view.findings, view.rewrite !== undefined && view.rewrite.state !== 'failed')] : []),
+      this.findingsList(view.findings, view.rewrite !== undefined && view.rewrite.state !== 'failed'),
       ...(view.rewrite ? [this.rewriteBox(view.rewrite)] : []),
       this.actions(view),
     );
@@ -346,9 +347,6 @@ export class InterceptPanel {
   /** A quiet escape hatch on the left, the real choices on the right with the main one last. Edit lives in the header (and Esc). */
   private actions(view: PanelView): HTMLElement {
     const { findings, rewrite } = view;
-    if (findings.length === 0) {
-      return el('div', { class: 'actions' }, el('button', { onclick: () => this.handlers.sendAnyway() }, 'Send without waiting', icon('send')));
-    }
     const selected = this.table.selected(findings);
     if (rewrite?.state === 'ready') {
       return el(

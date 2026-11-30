@@ -5,6 +5,7 @@ import type { AiClient } from './ai-client';
 import type { ChatPage } from './chat-page';
 import { InterceptPanel, type PanelHandlers, type PanelView } from './intercept-panel';
 import type { PromptScanner } from './prompt-scanner';
+import { ScanIndicator } from './scan-indicator';
 
 const PREFETCH_DELAY_MS = 600;
 
@@ -19,6 +20,7 @@ interface Review {
  */
 export class PromptGuard implements PanelHandlers {
   private readonly panel = new InterceptPanel(this);
+  private readonly indicator = new ScanIndicator();
   private review: Review | null = null;
   private sendingApproved = false;
   private prefetchTimer: ReturnType<typeof setTimeout> | undefined;
@@ -102,12 +104,18 @@ export class PromptGuard implements PanelHandlers {
     this.startReview(text).catch((err) => console.error('[Blackout] review failed', err));
   }
 
+  /**
+   * The panel only appears when there is something to decide about. With no instant (regex) findings,
+   * a small indicator covers the on-device scan; a clean prompt is then sent without any panel at all.
+   */
   private async startReview(text: string): Promise<void> {
-    const review: Review = { text, view: { findings: this.scanner.instant(text), onDevice: 'scanning' } };
+    const instant = this.scanner.instant(text);
+    const review: Review = { text, view: { findings: instant, onDevice: 'scanning' } };
     this.review = review;
-    this.panel.render(review.view);
+    if (instant.length > 0) this.panel.render(review.view);
+    else this.indicator.show();
 
-    const result = await this.scanner.complete(text);
+    const result = await this.scanner.complete(text).finally(() => this.indicator.hide());
     if (this.review !== review) return; // the user cancelled or started over meanwhile
 
     if (result.findings.length === 0) {

@@ -45,7 +45,7 @@
       button[data-done] { background: var(--restored); box-shadow: 0 8px 24px rgba(30, 127, 85, .2); cursor: default; }
 
       /* A notice pinned above the footer, so messages never crowd the button or shift the layout. */
-      #status { position: fixed; left: 50%; bottom: 64px; transform: translate(-50%, 8px); margin: 0; max-width: min(520px, calc(100vw - 32px));
+      #status { position: fixed; left: 50%; bottom: 76px; transform: translate(-50%, 8px); margin: 0; max-width: min(520px, calc(100vw - 32px));
                 padding: 12px 18px; border-radius: 14px; font-size: 14.5px; line-height: 1.5; text-align: center;
                 background: #fff; color: var(--ink); border: 1px solid var(--rule); box-shadow: 0 10px 30px rgba(23, 18, 61, .08);
                 opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; }
@@ -53,9 +53,23 @@
       #status[data-tone="ok"] { border-color: #bfe5d2; color: var(--restored); }
       #status[data-tone="error"] { border-color: #f0c9c0; color: var(--error); }
 
-      footer { position: fixed; left: 0; right: 0; bottom: 20px; text-align: center; font-size: 13.5px; color: var(--muted); }
+      /* Collapsed: a quiet row of site marks. Hover or keyboard focus opens it into named links. */
+      .sites { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+               padding: 8px 12px 8px 16px; border: 1px solid transparent; border-radius: 999px; font-size: 14px; color: var(--muted);
+               transition: background .2s ease, border-color .2s ease, box-shadow .2s ease; }
+      .sites:hover, .sites:focus-within { background: #fff; border-color: var(--rule); box-shadow: 0 8px 24px rgba(23, 18, 61, .07); }
+      .site { display: inline-flex; align-items: center; gap: 0; color: var(--ink); text-decoration: none; font-weight: 600; border-radius: 8px; }
+      .site:focus-visible { outline: 2px solid var(--indigo); outline-offset: 3px; }
+      .mark { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; font-size: 10.5px; font-weight: 700;
+              letter-spacing: -0.02em; color: #fff; background: var(--ink); }
+      .site:nth-child(3) .mark { background: var(--indigo); }
+      .site:nth-child(4) .mark { background: #5b4fc7; }
+      .name { display: inline-block; max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0;
+              transition: max-width .25s ease, opacity .2s ease, margin .25s ease; }
+      .sites:hover .name, .sites:focus-within .name { max-width: 90px; opacity: 1; margin: 0 2px 0 8px; }
+      .name::after { content: " ↗"; color: var(--muted); font-weight: 400; }
 
-      @media (prefers-reduced-motion: reduce) { #status, button { transition: none; } }
+      @media (prefers-reduced-motion: reduce) { #status, button, .sites, .name { transition: none; } }
     </style>
   </head>
   <body>
@@ -70,7 +84,12 @@
         <p id="status" role="status" aria-live="polite"></p>
       </main>
     </div>
-    <footer>Works on Gemini, ChatGPT and Claude</footer>
+    <nav class="sites" aria-label="Supported chatbots">
+      <span>Works on</span>
+      <a class="site" href="https://gemini.google.com" target="_blank" rel="noopener"><span class="mark" aria-hidden="true">Ge</span><span class="name">Gemini</span></a>
+      <a class="site" href="https://chatgpt.com" target="_blank" rel="noopener"><span class="mark" aria-hidden="true">GPT</span><span class="name">ChatGPT</span></a>
+      <a class="site" href="https://claude.ai" target="_blank" rel="noopener"><span class="mark" aria-hidden="true">Cl</span><span class="name">Claude</span></a>
+    </nav>
     <script type="module" src="./onboarding.ts"></script>
   </body>
 </html>

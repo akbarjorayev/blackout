@@ -84,9 +84,6 @@ const STYLES = `
   header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
   header img { width: 26px; height: 26px; flex: none; filter: var(--logo-filter); -webkit-user-drag: none; }
   h2 { flex: 1; margin: 0; font: 650 17px/1.3 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; letter-spacing: -0.01em; }
-  button.close { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border: 0; background: transparent;
-    color: var(--muted); box-shadow: none; }
-  button.close:hover { background: var(--hover); color: var(--ink); }
 
   .status { display: flex; align-items: center; gap: 9px; margin: 0 0 14px; padding: 8px 14px 8px 12px; border-radius: 999px;
     border: 1px solid var(--rule); font-size: 13.5px;
@@ -128,7 +125,11 @@ const STYLES = `
     box-shadow: 0 6px 18px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, .18); }
   button.primary:hover { transform: translateY(-1px); background: var(--accent-solid); box-shadow: 0 10px 24px var(--accent-glow); }
   button.quiet { border-color: transparent; background: transparent; color: var(--muted); padding: 12px 6px; }
-  button .icon { flex: none; }
+  button .icon { flex: none; display: block; }
+  /* Declared after the base button rule so nothing there (padding, gap, line-height) can push the icon off centre. */
+  button.close { flex: none; width: 32px; height: 32px; padding: 0; gap: 0; line-height: 0; justify-content: center;
+    border: 0; background: transparent; color: var(--muted); box-shadow: none; }
+  button.close:hover { background: var(--hover); color: var(--ink); }
   button.quiet:hover { color: var(--ink); background: transparent; }
   button:disabled { opacity: .6; cursor: progress; transform: none; }
 

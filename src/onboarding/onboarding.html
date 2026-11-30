@@ -67,12 +67,9 @@
               border-radius: 6px; padding: 2px; transition: color .2s; }
       .site:hover { color: var(--ink); }
       .site:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
-      .mark { width: 20px; height: 20px; border-radius: 5px; display: grid; place-items: center; font-size: 9px; font-weight: 700;
-              letter-spacing: -0.02em; color: #fff; background: var(--ink); box-shadow: 0 1px 3px rgba(23, 18, 61, .25);
+      .mark { width: 20px; height: 20px; border-radius: 5px; display: block; box-shadow: 0 0 0 1px rgba(23, 18, 61, .1), 0 1px 3px rgba(23, 18, 61, .18);
               transition: transform .5s var(--ease); }
       .site:hover .mark { transform: scale(1.06); }
-      .site:nth-of-type(2) .mark { background: var(--indigo); }
-      .site:nth-of-type(3) .mark { background: #5b4fc7; }
       /* Width opens smoothly from zero: a grid track animating 0fr -> 1fr. */
       .name { display: inline-grid; grid-template-columns: 0fr; opacity: 0;
               transition: grid-template-columns .5s var(--ease) var(--delay, 90ms), opacity .5s var(--ease) var(--delay, 90ms); }
@@ -98,9 +95,9 @@
     </div>
     <nav class="sites" aria-label="Supported chatbots">
       <span>Works on</span>
-      <a class="site" href="https://gemini.google.com" target="_blank" rel="noopener"><span class="mark" aria-hidden="true">Ge</span><span class="name"><span>Gemini</span></span></a>
-      <a class="site" href="https://chatgpt.com" target="_blank" rel="noopener"><span class="mark" aria-hidden="true">GPT</span><span class="name"><span>ChatGPT</span></span></a>
-      <a class="site" href="https://claude.ai" target="_blank" rel="noopener"><span class="mark" aria-hidden="true">Cl</span><span class="name"><span>Claude</span></span></a>
+      <a class="site" href="https://gemini.google.com" target="_blank" rel="noopener"><img class="mark" src="/sites/gemini.png" alt="" /><span class="name"><span>Gemini</span></span></a>
+      <a class="site" href="https://chatgpt.com" target="_blank" rel="noopener"><img class="mark" src="/sites/chatgpt.png" alt="" /><span class="name"><span>ChatGPT</span></span></a>
+      <a class="site" href="https://claude.ai" target="_blank" rel="noopener"><img class="mark" src="/sites/claude.png" alt="" /><span class="name"><span>Claude</span></span></a>
     </nav>
     <script type="module" src="./onboarding.ts"></script>
   </body>

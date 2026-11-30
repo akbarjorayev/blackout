@@ -1,3 +1,5 @@
+import { fakeSecrets } from './fake-identities';
+
 /**
  * Background canvas for the setup page: a wall of chat-like text in which only the private
  * fragments dissolve into dots near the pointer, the way Blackout treats a real prompt.
@@ -23,9 +25,6 @@ interface Fragment {
 
 const WORDS = ['write', 'me', 'a', 'cover', 'letter', 'for', 'the', 'job', 'my', 'name', 'is', 'and', 'I', 'live', 'at',
   'please', 'call', 'email', 'thanks', 'summarize', 'this', 'contract', 'diagnosis', 'salary', 'with', 'from', 'today'];
-const SECRETS = ['Maria Lopez', '+1 (415) 555-0132', 'maria.lopez@example.com', 'SSN 123-45-6789', '4111 1111 1111 1111',
-  'sk-test-9f3kq2', '221B Baker St, London', 'DE89 3704 0044 0532 0130 00', 'DOB 03/04/1996', '$84,000/yr', 'Dr. Chen', 'Passport X1234567',
-  'Kenji Tanaka', '+44 20 7946 0958']
 
 const FONT = '15px "Cascadia Mono", ui-monospace, Consolas, monospace';
 const LINE_HEIGHT = 34;
@@ -94,13 +93,13 @@ export class RedactionField {
   private fill(width: number, height: number): Fragment[] {
     const random = seededRandom(7);
     const fragments: Fragment[] = [];
+    const nextSecret = fakeSecrets(random);
     let n = 0;
-    let secretCount = 0;
     for (let y = LINE_HEIGHT / 2; y < height; y += LINE_HEIGHT) {
       let x = -((y * 7) % 90);
       while (x < width) {
         const sensitive = n % SECRET_EVERY === 3;
-        const text = sensitive ? SECRETS[secretCount++ % SECRETS.length] : WORDS[Math.floor(random() * WORDS.length)];
+        const text = sensitive ? nextSecret() : WORDS[Math.floor(random() * WORDS.length)];
         const w = this.context.measureText(text).width;
         fragments.push({ text, sensitive, x, y, width: w, dots: sensitive ? this.scatter(w, random) : [], cover: 0 });
         x += w + GAP;

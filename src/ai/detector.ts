@@ -43,6 +43,12 @@ const RESPONSE_SCHEMA = {
 
 const MIN_FINDING_LENGTH = 2;
 
+/** Chrome wants the languages declared up front to pick a model config and attest output safety. */
+export const NANO_LANGUAGE_OPTIONS = {
+  expectedInputs: [{ type: 'text' as const, languages: ['en'] }],
+  expectedOutputs: [{ type: 'text' as const, languages: ['en'] }],
+};
+
 const buildPrompt = (text: string): string => `You are a privacy filter. Find personal or sensitive information in the USER TEXT below that a person should not share with an AI chatbot.
 Categories: PERSON_NAME (real people's names), HOME_ADDRESS (street, house, apartment), DATE_OF_BIRTH, ID_NUMBER (passport, national ID, license),
 HEALTH (diagnoses, medications, conditions), FINANCIAL (salary, debts, account balances), CONFIDENTIAL (internal company or client information).
@@ -61,10 +67,7 @@ export class OnDeviceDetector {
     this.model = getGenerativeModel(ai, {
       mode: InferenceMode.ONLY_ON_DEVICE,
       onDeviceParams: {
-        createOptions: {
-          expectedInputs: [{ type: 'text', languages: ['en'] }],
-          expectedOutputs: [{ type: 'text', languages: ['en'] }],
-        },
+        createOptions: NANO_LANGUAGE_OPTIONS,
         promptOptions: { responseConstraint: RESPONSE_SCHEMA },
       },
     });

@@ -26,7 +26,7 @@ class AiHost {
     try {
       return { available: true, findings: await this.detector.detect(text) };
     } catch (e) {
-      console.warn('[Blackout] on-device detection unavailable, regex-only mode:', e);
+      console.info('[Blackout] on-device detection unavailable, regex-only mode:', errorMessage(e));
       return { available: false, error: errorMessage(e) };
     }
   }

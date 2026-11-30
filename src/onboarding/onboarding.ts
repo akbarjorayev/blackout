@@ -1,5 +1,5 @@
 import { createFirebaseAI } from '../ai/firebase';
-import { OnDeviceDetector } from '../ai/detector';
+import { NANO_LANGUAGE_OPTIONS, OnDeviceDetector } from '../ai/detector';
 import { errorMessage } from '../shared/messages';
 import { RedactionField } from './redaction-field';
 
@@ -28,7 +28,8 @@ class OnboardingPage {
       this.button.disabled = false;
       this.button.textContent = 'Try again';
       const chromeSays = await describeChromeAvailability();
-      console.warn('[Blackout] Gemini Nano setup failed:', errorMessage(e), chromeSays);
+      // Expected on unsupported hardware, so info level: it shouldn't show up as an extension error.
+      console.info('[Blackout] Gemini Nano unavailable:', errorMessage(e), chromeSays);
       this.show("This device can't run Gemini Nano. Blackout still masks cards, IDs, phones, emails and keys.", 'error');
       this.status.title = chromeSays;
     }
@@ -42,10 +43,10 @@ class OnboardingPage {
 
 /** Asks the Prompt API directly, so a setup failure names its real cause (missing API vs. ineligible device). */
 async function describeChromeAvailability(): Promise<string> {
-  const api = (globalThis as { LanguageModel?: { availability(): Promise<string> } }).LanguageModel;
+  const api = (globalThis as { LanguageModel?: { availability(options: object): Promise<string> } }).LanguageModel;
   if (!api) return 'LanguageModel API missing (enable chrome://flags/#prompt-api-for-gemini-nano)';
   try {
-    return `availability() = "${await api.availability()}"`;
+    return `availability() = "${await api.availability(NANO_LANGUAGE_OPTIONS)}"`;
   } catch (e) {
     return `availability() threw: ${errorMessage(e)}`;
   }

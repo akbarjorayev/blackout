@@ -34,6 +34,7 @@ const REWRITE_SOURCE: Record<InferenceSource, string> = {
   in_cloud: 'Rewritten in the cloud from the masked prompt',
   on_device: 'Rewritten on this device',
 };
+const REWRITE_PENDING = 'Sending only the masked prompt to the cloud';
 
 const SEND_ORIGINAL_CONFIRM_MS = 3000;
 
@@ -305,7 +306,7 @@ export class InterceptPanel {
   private rewriteBox(rewrite: RewriteView): HTMLElement {
     switch (rewrite.state) {
       case 'loading':
-        return el('div', { class: 'rewrite' }, el('div', { class: 'source' }, icon('pen', 14), REWRITE_SOURCE.in_cloud), 'Rewriting…');
+        return el('div', { class: 'rewrite' }, el('div', { class: 'source' }, icon('pen', 14), REWRITE_PENDING), 'Rewriting…');
       case 'failed':
         return el(
           'div',

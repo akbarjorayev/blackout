@@ -20,7 +20,7 @@ class OnboardingPage {
 
   private async enable(): Promise<void> {
     this.button.disabled = true;
-    this.field.sweep();
+    this.field.redactAll();
     // Only mention the wait if there is one; a fast answer then shows a single message, no flicker.
     const pending = setTimeout(() => this.show('Getting Gemini Nano ready…', 'pending'), PENDING_DELAY_MS);
     try {

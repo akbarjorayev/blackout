@@ -24,11 +24,11 @@ class OnboardingPage {
     // Only mention the wait if there is one; a fast answer then shows a single message, no flicker.
     const pending = setTimeout(() => this.show('Getting Gemini Nano ready…', 'pending'), PENDING_DELAY_MS);
     try {
-      await this.detector.prepare((fraction) => this.show(`Downloading Gemini Nano… ${Math.round(fraction * 100)}%`, 'pending'));
+      await this.detector.prepare((fraction) => this.show(`Downloading Gemini Nano… ${Math.round(fraction * 100)}%`, 'pending', 'This happens once.'));
       clearTimeout(pending);
       this.button.textContent = 'On-device detection is on';
       this.button.dataset.done = '';
-      this.show('Open Gemini, ChatGPT or Claude and type as usual.', 'ok');
+      this.show('Protection is on.', 'ok', 'Open Gemini, ChatGPT or Claude and type as usual.');
     } catch (e) {
       clearTimeout(pending);
       this.button.disabled = false;
@@ -36,13 +36,25 @@ class OnboardingPage {
       const chromeSays = await describeChromeAvailability();
       // Expected on unsupported hardware, so info level: it shouldn't show up as an extension error.
       console.info('[Blackout] Gemini Nano unavailable:', errorMessage(e), chromeSays);
-      this.show("This device can't run Gemini Nano. Blackout still masks cards, IDs, phones, emails and keys.", 'error');
+      this.show("Gemini Nano isn't available on this device.", 'error', 'Cards, IDs, phones, emails and keys are still masked.');
       this.status.title = chromeSays;
     }
   }
 
-  private show(message: string, tone: 'pending' | 'ok' | 'error'): void {
-    this.status.textContent = message;
+  /** A short bold headline plus an optional quieter explanation, rendered as the page's status pill. */
+  private show(headline: string, tone: 'pending' | 'ok' | 'error', detail = ''): void {
+    const state = document.createElement('span');
+    state.className = 'state';
+    const title = document.createElement('b');
+    title.textContent = headline;
+    const parts: Node[] = [state, title];
+    if (detail) {
+      const explanation = document.createElement('span');
+      explanation.className = 'detail';
+      explanation.textContent = detail;
+      parts.push(explanation);
+    }
+    this.status.replaceChildren(...parts);
     this.status.dataset.tone = tone;
   }
 }
@@ -70,6 +82,7 @@ field.start();
 try {
   new OnboardingPage(new OnDeviceDetector(createFirebaseAI()), field, element('enable'), element('status')).start();
 } catch (e) {
-  element('status').textContent = `Blackout isn't configured: ${errorMessage(e)}`;
-  element('status').dataset.tone = 'error';
+  const status = element('status');
+  status.textContent = `Blackout isn't configured: ${errorMessage(e)}`;
+  status.dataset.tone = 'error';
 }

@@ -49,14 +49,20 @@
       button:disabled { opacity: .65; cursor: progress; }
       button[data-done] { background: var(--restored); box-shadow: 0 8px 24px rgba(30, 127, 85, .2); cursor: default; }
 
-      /* A notice pinned above the footer, so messages never crowd the button or shift the layout. */
-      #status { position: fixed; left: 50%; bottom: 76px; transform: translate(-50%, 8px); margin: 0; max-width: min(520px, calc(100vw - 32px));
-                padding: 12px 18px; border-radius: 14px; font-size: 14.5px; line-height: 1.5; text-align: center;
-                background: #fff; color: var(--ink); border: 1px solid var(--rule); box-shadow: 0 10px 30px rgba(23, 18, 61, .08);
-                opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; }
-      #status:not(:empty) { opacity: 1; transform: translate(-50%, 0); }
-      #status[data-tone="ok"] { border-color: #bfe5d2; color: var(--restored); }
-      #status[data-tone="error"] { border-color: #f0c9c0; color: var(--error); }
+      /* Status notice: same pill, dot texture and left-to-right reveal as the sites bar, so it reads as part of the page. */
+      #status { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); margin: 0; z-index: 1;
+                display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 32px);
+                padding: 10px 20px 10px 16px; border-radius: 999px; font-size: 14.5px; line-height: 1.4; color: var(--ink);
+                background: radial-gradient(circle, rgba(46, 35, 145, .12) 0.8px, transparent 1.1px) 0 0 / 4px 4px, rgba(255, 255, 255, .96);
+                border: 1px solid var(--rule); box-shadow: 0 6px 20px rgba(23, 18, 61, .08);
+                clip-path: inset(0 100% 0 0 round 999px); transition: clip-path .55s var(--ease); }
+      #status:not(:empty) { clip-path: inset(0 0 0 0 round 999px); }
+      #status .state { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--indigo); }
+      #status[data-tone="ok"] .state { background: var(--restored); }
+      #status[data-tone="error"] .state { background: var(--error); }
+      #status b { font-weight: 600; white-space: nowrap; }
+      #status .detail { color: var(--muted); }
+      @media (max-width: 720px) { #status { border-radius: 20px; clip-path: none; } #status b { white-space: normal; } }
 
       /* Collapsed: a quiet row of site marks. Hover or keyboard focus fades a pill in behind it and opens the names. */
       .sites { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;

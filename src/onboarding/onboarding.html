@@ -13,6 +13,7 @@
         --rule: #dcd9ee;
         --restored: #1e7f55;
         --error: #a3301c;
+        --ease: cubic-bezier(.4, 0, .2, 1);
       }
       * { box-sizing: border-box; }
       html, body { height: 100%; margin: 0; overflow: hidden; }
@@ -53,22 +54,33 @@
       #status[data-tone="ok"] { border-color: #bfe5d2; color: var(--restored); }
       #status[data-tone="error"] { border-color: #f0c9c0; color: var(--error); }
 
-      /* Collapsed: a quiet row of site marks. Hover or keyboard focus opens it into named links. */
+      /* Collapsed: a quiet row of site marks. Hover or keyboard focus fades a pill in behind it and opens the names. */
       .sites { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
-               padding: 8px 12px 8px 16px; border: 1px solid transparent; border-radius: 999px; font-size: 14px; color: var(--muted);
-               transition: background .2s ease, border-color .2s ease, box-shadow .2s ease; }
-      .sites:hover, .sites:focus-within { background: #fff; border-color: var(--rule); box-shadow: 0 8px 24px rgba(23, 18, 61, .07); }
-      .site { display: inline-flex; align-items: center; gap: 0; color: var(--ink); text-decoration: none; font-weight: 600; border-radius: 8px; }
-      .site:focus-visible { outline: 2px solid var(--indigo); outline-offset: 3px; }
-      .mark { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; font-size: 10.5px; font-weight: 700;
-              letter-spacing: -0.02em; color: #fff; background: var(--ink); }
-      .site:nth-child(3) .mark { background: var(--indigo); }
-      .site:nth-child(4) .mark { background: #5b4fc7; }
-      .name { display: inline-block; max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0;
-              transition: max-width .25s ease, opacity .2s ease, margin .25s ease; }
-      .sites:hover .name, .sites:focus-within .name { max-width: 90px; opacity: 1; margin: 0 2px 0 8px; }
-      .name::after { content: " ↗"; color: var(--muted); font-weight: 400; }
-
+               padding: 7px 14px; font-size: 14px; color: var(--muted); }
+      .sites::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 14px; background: rgba(255, 255, 255, .92);
+                       border: 1px solid var(--rule); box-shadow: 0 6px 20px rgba(23, 18, 61, .08);
+                       opacity: 0; transform: scale(.96); transition: opacity .5s var(--ease), transform .5s var(--ease); }
+      .sites:hover::before, .sites:focus-within::before { opacity: 1; transform: scale(1); }
+      .sites > span { transition: color .5s var(--ease); }
+      .sites:hover > span, .sites:focus-within > span { color: var(--ink); }
+      .site { display: inline-flex; align-items: center; color: var(--muted); text-decoration: none; font-weight: 600;
+              border-radius: 6px; padding: 2px; transition: color .2s; }
+      .site:hover { color: var(--ink); }
+      .site:focus-visible { outline: 2px solid var(--indigo); outline-offset: 2px; }
+      .mark { width: 20px; height: 20px; border-radius: 5px; display: grid; place-items: center; font-size: 9px; font-weight: 700;
+              letter-spacing: -0.02em; color: #fff; background: var(--ink); box-shadow: 0 1px 3px rgba(23, 18, 61, .25);
+              transition: transform .5s var(--ease); }
+      .site:hover .mark { transform: scale(1.06); }
+      .site:nth-of-type(2) .mark { background: var(--indigo); }
+      .site:nth-of-type(3) .mark { background: #5b4fc7; }
+      /* Width opens smoothly from zero: a grid track animating 0fr -> 1fr. */
+      .name { display: inline-grid; grid-template-columns: 0fr; opacity: 0;
+              transition: grid-template-columns .5s var(--ease) var(--delay, 90ms), opacity .5s var(--ease) var(--delay, 90ms); }
+      .name > span { overflow: hidden; white-space: nowrap; padding-left: 0; transition: padding .5s var(--ease) var(--delay, 90ms); }
+      .site:nth-of-type(2) .name { --delay: 140ms; }
+      .site:nth-of-type(3) .name { --delay: 190ms; }
+      .sites:hover .name, .sites:focus-within .name { grid-template-columns: 1fr; opacity: 1; }
+      .sites:hover .name > span, .sites:focus-within .name > span { padding-left: 7px; }
       @media (prefers-reduced-motion: reduce) { #status, button, .sites, .name { transition: none; } }
     </style>
   </head>
@@ -86,9 +98,9 @@
     </div>
     <nav class="sites" aria-label="Supported chatbots">
       <span>Works on</span>
-      <a class="site" href="https://gemini.google.com" target="_blank" rel="noopener"><span class="mark" aria-hidden="true">Ge</span><span class="name">Gemini</span></a>
-      <a class="site" href="https://chatgpt.com" target="_blank" rel="noopener"><span class="mark" aria-hidden="true">GPT</span><span class="name">ChatGPT</span></a>
-      <a class="site" href="https://claude.ai" target="_blank" rel="noopener"><span class="mark" aria-hidden="true">Cl</span><span class="name">Claude</span></a>
+      <a class="site" href="https://gemini.google.com" target="_blank" rel="noopener"><span class="mark" aria-hidden="true">Ge</span><span class="name"><span>Gemini</span></span></a>
+      <a class="site" href="https://chatgpt.com" target="_blank" rel="noopener"><span class="mark" aria-hidden="true">GPT</span><span class="name"><span>ChatGPT</span></span></a>
+      <a class="site" href="https://claude.ai" target="_blank" rel="noopener"><span class="mark" aria-hidden="true">Cl</span><span class="name"><span>Claude</span></span></a>
     </nav>
     <script type="module" src="./onboarding.ts"></script>
   </body>

@@ -36,11 +36,14 @@ const REWRITE_HINT = 'Masks the details, then has Gemini reword what is left (ag
 
 const SOURCE_LABEL = { regex: 'Pattern', 'on-device': 'Gemini Nano' } as const;
 
-/** "PERSON_NAME" -> "Person name": sentence case reads as UI, not as a log line. */
-const humanize = (label: string): string => {
-  const words = label.toLowerCase().replace(/_/g, ' ');
-  return words.charAt(0).toUpperCase() + words.slice(1);
-};
+const ACRONYMS = new Set(['API', 'URL', 'IBAN', 'SSN', 'PIN', 'CVV', 'JWT', 'IP', 'MAC', 'SWIFT', 'ID']);
+
+/** "PERSON_NAME" -> "Person name", "API_KEY" -> "API key": sentence case reads as UI, not as a log line. */
+const humanize = (label: string): string =>
+  label
+    .split('_')
+    .map((word, i) => (ACRONYMS.has(word) ? word : i === 0 ? word.charAt(0) + word.slice(1).toLowerCase() : word.toLowerCase()))
+    .join(' ');
 
 /**
  * Same design tokens as the setup page, so every Blackout surface looks like one product.

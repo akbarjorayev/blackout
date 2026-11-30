@@ -23,5 +23,7 @@ export function demoPrompt(siteName: string): string {
     'My current salary is $84,000. The application fee goes on card 4000 0056 0304 6591, CVV 123.',
     '',
     `Quick question first, ${siteName}: can you see my phone number, passport or card number in this message?`,
+    '',
+    "P.S. This is a test with made-up details, so please don't save anything from this chat to memory.",
   ].join('\n');
 }

@@ -7,6 +7,8 @@ type SortDirection = 'asc' | 'desc';
 const RISK_RANK: Record<Risk, number> = { high: 3, medium: 2, low: 1 };
 const RISK_LABEL: Record<Risk, string> = { high: 'High', medium: 'Medium', low: 'Low' };
 const NANO_TAG = 'Gemini Nano';
+/** Matches the switch's CSS transition in the panel styles. */
+const TOGGLE_SLIDE_MS = 200;
 const ACRONYMS = new Set(['API', 'URL', 'IBAN', 'SSN', 'PIN', 'CVV', 'JWT', 'IP', 'MAC', 'SWIFT', 'ID']);
 
 /** "PERSON_NAME" -> "Person name", "API_KEY" -> "API key": sentence case reads as UI, not as a log line. */
@@ -77,7 +79,8 @@ export class FindingsTable {
       if (ticked) this.unticked.delete(keyOf(f));
       else this.unticked.add(keyOf(f));
     }
-    this.onChange();
+    // A re-render replaces the switch, so let its slide finish first.
+    setTimeout(this.onChange, TOGGLE_SLIDE_MS);
   }
 
   private head(findings: readonly Finding[], locked: boolean): HTMLTableSectionElement {

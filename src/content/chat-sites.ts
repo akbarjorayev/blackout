@@ -23,15 +23,16 @@ export const CHAT_SITES: readonly ChatSiteProfile[] = [
   {
     name: 'ChatGPT',
     hostnames: ['chatgpt.com', 'chat.openai.com'],
-    editor: '#prompt-textarea[contenteditable="true"], div.ProseMirror#prompt-textarea',
-    sendButton: 'button[data-testid="send-button"], button#composer-submit-button',
+    // ChatGPT dropped the #prompt-textarea id; the composer is now a plain ProseMirror inside the form.
+    editor: 'form div.ProseMirror[contenteditable="true"], #prompt-textarea[contenteditable="true"]',
+    sendButton: 'form button[type="submit"][aria-label="Send"], button[data-testid="send-button"], button#composer-submit-button',
     stopButton: 'button[data-testid="stop-button"], button[aria-label*="Stop" i]',
   },
   {
     name: 'Claude',
     hostnames: ['claude.ai'],
     editor: 'div.ProseMirror[contenteditable="true"]',
-    sendButton: 'button[aria-label="Send message" i], button[aria-label="Send Message"]',
+    sendButton: 'button[data-testid="chat-input-send"], button[aria-label="Send message" i]',
     stopButton: 'button[aria-label*="Stop" i]',
   },
 ];

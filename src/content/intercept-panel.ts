@@ -90,37 +90,52 @@ const STYLES = `
 
   header, .status, .rewrite, .actions { flex: none; }
   /* The table scrolls inside a wrapper whose edge fades ease in and out with the scroll position. */
-  .list { position: relative; flex: 0 1 auto; min-height: 0; display: flex; margin: 0 -6px 14px 0; }
-  .list::before, .list::after { content: ""; position: absolute; left: 0; right: 10px; height: 28px; z-index: 2;
+  .list { position: relative; flex: 0 1 auto; min-height: 0; display: flex; margin: 0 -4px 14px 0; }
+  .list::before, .list::after { content: ""; position: absolute; left: 0; right: 8px; height: 24px; z-index: 2;
     pointer-events: none; opacity: 0; transition: opacity .3s var(--ease); }
-  .list::before { top: 30px; background: linear-gradient(var(--paper), transparent); }
+  .list::before { top: 27px; background: linear-gradient(var(--paper), transparent); }
   .list::after { bottom: 0; background: linear-gradient(transparent, var(--paper)); }
   .list.fade-top::before, .list.fade-bottom::after { opacity: 1; }
-  .scroller { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 6px;
-    scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
+  .scroller { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
+  /* Slim, arrowless scrollbar in the theme colours. */
+  .scroller::-webkit-scrollbar { width: 6px; }
+  .scroller::-webkit-scrollbar-track { background: transparent; }
+  .scroller::-webkit-scrollbar-thumb { background: var(--rule); border-radius: 999px; }
+  .scroller::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+  .scroller::-webkit-scrollbar-button { display: none; height: 0; }
 
-  table { width: 100%; border-collapse: separate; border-spacing: 0 4px; margin-top: -4px; font-size: 14px; }
-  thead th { position: sticky; top: 0; z-index: 1; background: var(--paper); padding: 4px 10px 6px; text-align: left;
-    font-size: 12.5px; font-weight: 600; color: var(--muted); }
-  th:first-child, td:first-child { width: 20px; padding-left: 12px; padding-right: 2px; }
-  td { padding: 8px 10px; background: var(--row); vertical-align: middle; }
-  td:first-child { border-radius: 12px 0 0 12px; }
-  td:last-child { border-radius: 0 12px 12px 0; padding-right: 12px; white-space: nowrap; }
-  td:nth-child(2) { color: var(--muted); font-weight: 600; font-size: 13px; white-space: nowrap; }
-  td.value { font-weight: 500; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  tr.unticked td { background: transparent; box-shadow: inset 0 0 0 1px var(--rule); }
-  tr.unticked td:not(:first-child) { color: var(--muted); }
-  tr.unticked td.value { text-decoration: line-through; text-decoration-color: var(--rule); }
-  tr.unticked td:first-child { box-shadow: inset 1px 0 0 var(--rule), inset 0 1px 0 var(--rule), inset 0 -1px 0 var(--rule); }
-  tr.unticked td:last-child { box-shadow: inset -1px 0 0 var(--rule), inset 0 1px 0 var(--rule), inset 0 -1px 0 var(--rule); }
-  tr.unticked td:not(:first-child):not(:last-child) { box-shadow: inset 0 1px 0 var(--rule), inset 0 -1px 0 var(--rule); }
-  input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--accent-solid); cursor: pointer; display: block; }
-  input[type="checkbox"]:disabled { cursor: not-allowed; opacity: .6; }
-  td.risk { display: table-cell; }
-  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; }
+  /* Compact rows separated by hairlines; the row tint only appears on hover. */
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  thead th { position: sticky; top: 0; z-index: 1; background: var(--paper); padding: 0 8px 7px; text-align: left;
+    font-size: 12px; font-weight: 600; color: var(--muted); box-shadow: inset 0 -1px 0 var(--rule); }
+  td { padding: 6px 8px; vertical-align: middle; box-shadow: inset 0 -1px 0 var(--rule); transition: background .15s var(--ease); }
+  tbody tr:last-child td { box-shadow: none; }
+  tbody tr:hover td { background: var(--row); }
+  th:first-child, td:first-child { width: 28px; padding-left: 4px; padding-right: 6px; }
+  td:first-child { border-radius: 8px 0 0 8px; }
+  td:last-child { border-radius: 0 8px 8px 0; white-space: nowrap; width: 1%; }
+  td:nth-child(2) { color: var(--muted); font-weight: 600; font-size: 12.5px; white-space: nowrap; width: 1%; }
+  td.value { font-weight: 500; max-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  td.risk { font-size: 12.5px; color: var(--muted); }
+  tr.unticked td:not(:first-child) { opacity: .5; }
+  tr.unticked td.value { text-decoration: line-through; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
   .dot[data-risk="high"] { background: var(--error); }
   .dot[data-risk="medium"] { background: var(--accent); }
   .dot[data-risk="low"] { background: var(--muted); }
+
+  /* Toggle switch built on a real checkbox, so keyboard and screen readers work unchanged. */
+  input[type="checkbox"] { appearance: none; -webkit-appearance: none; position: relative; display: block; flex: none;
+    width: 26px; height: 15px; margin: 0; border-radius: 999px; background: var(--rule); cursor: pointer;
+    transition: background .2s var(--ease); }
+  input[type="checkbox"]::before { content: ""; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px;
+    border-radius: 50%; background: var(--paper); box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform .2s var(--ease); }
+  input[type="checkbox"]:checked { background: var(--accent-solid); }
+  input[type="checkbox"]:checked::before { transform: translateX(11px); }
+  input[type="checkbox"]:indeterminate { background: color-mix(in srgb, var(--accent-solid) 55%, var(--rule)); }
+  input[type="checkbox"]:indeterminate::before { transform: translateX(5.5px); }
+  input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  input[type="checkbox"]:disabled { cursor: not-allowed; opacity: .5; }
   /* Header sort controls: plain text buttons, not pills. */
   button.sort { padding: 2px 0; gap: 4px; border: 0; border-radius: 4px; background: transparent; box-shadow: none;
     font: inherit; color: inherit; }
@@ -162,7 +177,7 @@ const STYLES = `
   .rewrite.failed .icon { flex: none; color: var(--error); margin-top: 1px; }
   .rewrite.failed span { color: var(--ink); }
 
-  @media (prefers-reduced-motion: reduce) { button, button .icon, .list::before, .list::after { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { button, button .icon, .list::before, .list::after, td, input[type="checkbox"], input[type="checkbox"]::before { transition: none; } }
 `;
 
 type Child = Node | string;

@@ -23,7 +23,7 @@
       button, .sites, .wordmark { user-select: none; -webkit-user-select: none; }
       img { -webkit-user-drag: none; }
 
-      #field { position: fixed; inset: 0; width: 100%; height: 100%; }
+      #field { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
       /* Clears the text wall behind the centre so the setup reads first. */
       .veil { position: fixed; inset: 0; pointer-events: none;
               background: radial-gradient(ellipse 44% 52% at 50% 50%, #fff 55%, rgba(255, 255, 255, 0) 100%); }
@@ -58,14 +58,22 @@
                 clip-path: inset(0 100% 0 0 round 999px); transition: clip-path .55s var(--ease); }
       #status:not(:empty) { clip-path: inset(0 0 0 0 round 999px); }
       #status .state { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--indigo); }
+      #status[data-tone="ok"] { border-color: #bfe5d2;
+        background: radial-gradient(circle, rgba(30, 127, 85, .14) 0.8px, transparent 1.1px) 0 0 / 4px 4px, #f4fbf7; }
       #status[data-tone="ok"] .state { background: var(--restored); }
-      #status[data-tone="error"] .state { background: var(--error); }
+      #status[data-tone="ok"] b { color: var(--restored); }
+      #status[data-tone="error"] { border-color: #efc4ba;
+        background: radial-gradient(circle, rgba(163, 48, 28, .13) 0.8px, transparent 1.1px) 0 0 / 4px 4px, #fff6f4; }
+      #status[data-tone="error"] b { color: var(--error); }
+      /* Errors get a "!" badge so they never read as a neutral note. */
+      #status[data-tone="error"] .state { width: 18px; height: 18px; display: grid; place-items: center; background: var(--error);
+                                          color: #fff; font-size: 12px; font-weight: 800; line-height: 1; }
+      #status[data-tone="error"] .state::before { content: "!"; }
       #status b { font-weight: 600; white-space: nowrap; }
       #status .detail { color: var(--muted); }
-      @media (max-width: 720px) { #status { border-radius: 20px; clip-path: none; } #status b { white-space: normal; } }
 
       /* Collapsed: a quiet row of site marks. Hover or keyboard focus fades a pill in behind it and opens the names. */
-      .sites { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+      .sites { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; white-space: nowrap; align-items: center; gap: 10px;
                padding: 7px 16px 7px 18px; font-size: 14px; color: var(--muted); }
       /* The pill's background is revealed left to right as a fine dot texture, then settles. */
       .sites::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 999px; border: 1px solid var(--rule);
@@ -88,8 +96,39 @@
       .name > span { overflow: hidden; white-space: nowrap; padding-left: 0; transition: padding .5s var(--ease) var(--delay, 90ms); }
       .site:nth-of-type(2) .name { --delay: 140ms; }
       .site:nth-of-type(3) .name { --delay: 190ms; }
-      .sites:hover .name, .sites:focus-within .name { grid-template-columns: 1fr; opacity: 1; }
-      .sites:hover .name > span, .sites:focus-within .name > span { padding-left: 7px; }
+      /* Names only open where there is a real hover and room for them; touch screens keep the compact row. */
+      @media (hover: hover) and (min-width: 601px) {
+        .sites:hover .name, .sites:focus-within .name { grid-template-columns: 1fr; opacity: 1; }
+        .sites:hover .name > span, .sites:focus-within .name > span { padding-left: 7px; }
+      }
+
+      /* Phones and narrow windows: tighter type, full-width button, notice spans the screen. */
+      @media (max-width: 600px) {
+        .stage { padding: 20px; }
+        .wordmark { margin-bottom: 24px; }
+        .wordmark img { width: 48px; }
+        .wordmark span { font-size: 46px; }
+        h1 { font-size: 23px; text-wrap: balance; }
+        .lede { font-size: 15.5px; margin-bottom: 24px; }
+        button { width: 100%; min-width: 0; padding: 18px 24px; }
+        .veil { background: radial-gradient(ellipse 90% 48% at 50% 50%, #fff 60%, rgba(255, 255, 255, 0) 100%); }
+        #status { left: 16px; right: 16px; transform: none; width: auto; max-width: none; align-items: flex-start;
+                  border-radius: 18px; flex-wrap: wrap; row-gap: 2px; padding: 12px 16px; text-align: left; clip-path: inset(0 100% 0 0 round 18px); }
+        #status:not(:empty) { clip-path: inset(0 0 0 0 round 18px); }
+        #status .state { margin-top: 6px; }
+        #status[data-tone="error"] .state { margin-top: 1px; }
+        #status b { white-space: normal; flex: 1; }
+        #status .detail { flex-basis: 100%; padding-left: 28px; }
+        .sites { bottom: 14px; white-space: nowrap; gap: 8px; padding: 6px 14px; }
+        .sites::before { clip-path: inset(0 0 0 0 round 999px); }
+        .sites > span { color: var(--ink); }
+        #status { bottom: 64px; }
+      }
+      /* Short screens (landscape phones): let the page scroll instead of clipping, and keep the notice in the flow. */
+      @media (max-height: 560px) {
+        html, body { overflow: auto; }
+        .stage { height: auto; min-height: 100dvh; padding-bottom: 120px; }
+      }
       @media (prefers-reduced-motion: reduce) { #status, button, .sites, .sites::before, .name, .name > span { transition: none; } }
     </style>
   </head>

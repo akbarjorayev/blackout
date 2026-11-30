@@ -35,6 +35,8 @@ const REWRITE_SOURCE: Record<InferenceSource, string> = {
   on_device: 'Rewritten on this device',
 };
 
+const SEND_ORIGINAL_CONFIRM_MS = 3000;
+
 const REWRITE_HINT = 'Masks the details, then has Gemini reword what is left (age, employer, city) so it says less about you. Only the masked text is sent.';
 
 
@@ -146,6 +148,8 @@ const STYLES = `
     border: 0; background: transparent; color: var(--muted); box-shadow: none; }
   button.close:hover { background: var(--hover); color: var(--ink); }
   button.quiet:hover { color: var(--ink); background: transparent; }
+  /* Armed "send original": the second click sends the unmasked prompt. */
+  button.quiet.armed, button.quiet.armed:hover { color: var(--error); }
   button:disabled { opacity: .6; cursor: progress; transform: none; }
 
   .rewrite { margin: 0 0 16px; padding: 14px; border-radius: 18px; border: 1px solid var(--rule);
@@ -191,6 +195,9 @@ export class InterceptPanel {
   private readonly logoUrl = chrome.runtime.getURL('icons/icon-32.png');
   private readonly table = new FindingsTable(() => this.view && this.render(this.view));
   private view: PanelView | null = null;
+  /** Sending the unmasked prompt takes two clicks; the first one arms it for a few seconds. */
+  private sendOriginalArmed = false;
+  private disarmTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly onKeyDown = (e: KeyboardEvent): void => {
     if (e.key !== 'Escape') return;
     e.stopPropagation();
@@ -240,6 +247,7 @@ export class InterceptPanel {
 
   close(): void {
     this.view = null;
+    this.disarmSendOriginal();
     this.table.reset();
     document.removeEventListener('keydown', this.onKeyDown, true);
     this.host.remove();
@@ -288,6 +296,27 @@ export class InterceptPanel {
     }
   }
 
+  private sendOriginalButton(): HTMLElement {
+    if (this.sendOriginalArmed) {
+      return el('button', { class: 'quiet start armed', title: 'Click again to send your prompt without masking', onclick: () => this.handlers.sendAnyway() }, icon('alert', 15), 'Send unmasked?');
+    }
+    return el('button', { class: 'quiet start', onclick: () => this.armSendOriginal() }, 'Send original');
+  }
+
+  private armSendOriginal(): void {
+    this.sendOriginalArmed = true;
+    this.disarmTimer = setTimeout(() => {
+      this.disarmSendOriginal();
+      if (this.view) this.render(this.view);
+    }, SEND_ORIGINAL_CONFIRM_MS);
+    if (this.view) this.render(this.view);
+  }
+
+  private disarmSendOriginal(): void {
+    clearTimeout(this.disarmTimer);
+    this.sendOriginalArmed = false;
+  }
+
   /** A quiet escape hatch on the left, the real choices on the right with the main one last. Edit lives in the header (and Esc). */
   private actions(view: PanelView): HTMLElement {
     const { findings, rewrite } = view;
@@ -308,7 +337,7 @@ export class InterceptPanel {
     return el(
       'div',
       { class: 'actions' },
-      el('button', { class: 'quiet start', onclick: () => this.handlers.sendAnyway() }, 'Send original'),
+      this.sendOriginalButton(),
       el('button', { title: REWRITE_HINT, disabled: nothingSelected || rewrite?.state === 'loading', onclick: () => this.handlers.makeSafe(selected) }, icon('pen'), 'Rewrite safely'),
       el('button', { class: 'primary', disabled: nothingSelected, onclick: () => this.handlers.maskAndSend(selected) }, maskLabel, icon('send')),
     );

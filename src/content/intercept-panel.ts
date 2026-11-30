@@ -140,7 +140,14 @@ export class InterceptPanel {
   }
 
   private actions(hasFindings: boolean): HTMLElement {
-    if (!hasFindings) return el('div', { class: 'actions' }, el('button', { class: 'quiet', onclick: () => this.handlers.edit() }, 'Cancel'));
+    if (!hasFindings) {
+      return el(
+        'div',
+        { class: 'actions' },
+        el('button', { onclick: () => this.handlers.sendAnyway() }, 'Send without waiting'),
+        el('button', { class: 'quiet', onclick: () => this.handlers.edit() }, 'Cancel'),
+      );
+    }
     return el(
       'div',
       { class: 'actions' },

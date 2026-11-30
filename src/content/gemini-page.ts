@@ -17,8 +17,10 @@ export class GeminiPage {
     return !!node.parentElement?.closest('[contenteditable="true"]');
   }
 
+  /** While a reply streams, Gemini turns the send button into Stop; that click must pass through. */
   isSendButton(target: EventTarget | null): boolean {
-    return target instanceof Element && !!target.closest(SELECTORS.sendButton);
+    const button = target instanceof Element ? target.closest(SELECTORS.sendButton) : null;
+    return !!button && !/stop/i.test(button.getAttribute('aria-label') ?? '') && !button.classList.contains('stop');
   }
 
   promptText(): string {

@@ -77,15 +77,27 @@ export class OnDeviceDetector {
 
   async detect(text: string): Promise<Finding[]> {
     const result = await this.model.generateContent(buildPrompt(text));
-    const nanoFindings = JSON.parse(result.response.text()) as NanoFinding[];
-    return nanoFindings.flatMap((f) => locate(text, f));
+    return parseFindings(result.response.text()).flatMap((f) => locate(text, f));
   }
+}
+
+function parseFindings(raw: string): NanoFinding[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error(`Gemini Nano returned malformed JSON: ${raw.slice(0, 80)}`);
+  }
+  if (!Array.isArray(parsed)) throw new Error('Gemini Nano returned JSON that is not an array.');
+  return parsed.filter(
+    (f): f is NanoFinding => typeof f?.text === 'string' && typeof f?.category === 'string',
+  );
 }
 
 /** Every occurrence of the quoted substring; hallucinated text that isn't in the prompt is dropped. */
 function locate(text: string, finding: NanoFinding): Finding[] {
   const needle = finding.text.trim();
-  const risk: Risk | undefined = RISK_BY_CATEGORY[finding.category];
+  const risk: Risk | undefined = (RISK_BY_CATEGORY as Record<string, Risk>)[finding.category];
   if (needle.length < MIN_FINDING_LENGTH || !risk) return [];
 
   const located: Finding[] = [];

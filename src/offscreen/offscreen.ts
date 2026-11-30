@@ -32,11 +32,27 @@ class AiHost {
   }
 }
 
-const ai = createFirebaseAI();
-const host = new AiHost(new OnDeviceDetector(ai), new CloudRewriter(ai, import.meta.env.VITE_CLOUD_MODEL || 'gemini-2.5-flash'));
+const DEFAULT_CLOUD_MODEL = 'gemini-2.5-flash';
+
+/** Startup failures (e.g. a build without .env) are reported per request instead of leaving callers hanging. */
+function createHost(): AiHost | Error {
+  try {
+    const ai = createFirebaseAI();
+    return new AiHost(new OnDeviceDetector(ai), new CloudRewriter(ai, import.meta.env.VITE_CLOUD_MODEL || DEFAULT_CLOUD_MODEL));
+  } catch (e) {
+    console.error('[Blackout] AI host failed to start', e);
+    return e instanceof Error ? e : new Error(String(e));
+  }
+}
+
+const host = createHost();
 
 chrome.runtime.onMessage.addListener((envelope: Envelope, _sender, sendResponse: (reply: Reply<unknown>) => void) => {
   if (envelope.target !== 'offscreen') return false;
+  if (host instanceof Error) {
+    sendResponse({ ok: false, error: `Blackout AI failed to start: ${host.message}` });
+    return false;
+  }
   host.handle(envelope.request).then(
     (value) => sendResponse({ ok: true, value }),
     (e) => sendResponse({ ok: false, error: errorMessage(e) }),

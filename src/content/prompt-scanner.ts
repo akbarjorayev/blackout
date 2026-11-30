@@ -13,6 +13,16 @@ export interface ScanResult {
 /** Nano takes seconds; keep the latest few results so a prefetch while typing makes Send instant. */
 const MAX_CACHED_SCANS = 8;
 
+/** A stuck Nano (e.g. mid-download) must never block sending; past this we fall back to regex results. */
+const ON_DEVICE_TIMEOUT_MS = 20_000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`On-device scan took longer than ${ms / 1000}s`)), ms);
+    promise.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
+}
+
 /** Combines the instant regex layer with the slower on-device Nano layer. */
 export class PromptScanner {
   private readonly onDeviceScans = new Map<string, Promise<OnDeviceDetection>>();
@@ -43,9 +53,12 @@ export class PromptScanner {
     const cached = this.onDeviceScans.get(text);
     if (cached) return cached;
 
-    const scan = this.ai
-      .request({ kind: 'detect', text })
-      .catch((e): OnDeviceDetection => ({ available: false, error: errorMessage(e) }));
+    const scan = withTimeout(this.ai.request({ kind: 'detect', text }), ON_DEVICE_TIMEOUT_MS).catch(
+      (e): OnDeviceDetection => {
+        this.onDeviceScans.delete(text); // let the next attempt retry instead of caching the failure
+        return { available: false, error: errorMessage(e) };
+      },
+    );
     this.onDeviceScans.set(text, scan);
     this.evictOldest();
     return scan;

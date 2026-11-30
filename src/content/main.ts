@@ -10,5 +10,14 @@ const page = new GeminiPage();
 const vault = new PlaceholderVault();
 const ai = new AiClient();
 
-new PromptGuard(page, new PromptScanner(new RegexDetector(), ai), vault, ai).start();
-new ReplyUnmasker(vault, page).start();
+// Started separately so a failure in one never disables the other.
+try {
+  new PromptGuard(page, new PromptScanner(new RegexDetector(), ai), vault, ai).start();
+} catch (e) {
+  console.error('[Blackout] send guard failed to start', e);
+}
+try {
+  new ReplyUnmasker(vault, page).start();
+} catch (e) {
+  console.error('[Blackout] reply unmasker failed to start', e);
+}

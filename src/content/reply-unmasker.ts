@@ -11,7 +11,8 @@ const HIGHLIGHT_STYLE = `::highlight(${HIGHLIGHT_NAME}) { background-color: rgba
  * The prompt box is skipped: it must keep the masked text that's about to be sent.
  */
 export class ReplyUnmasker {
-  private readonly restored = new Highlight();
+  /** Highlighting is cosmetic: if the API is missing, unmasking must still work. */
+  private readonly restored: Highlight | null = typeof Highlight === 'function' && 'highlights' in CSS ? new Highlight() : null;
 
   constructor(
     private readonly vault: PlaceholderVault,
@@ -19,11 +20,7 @@ export class ReplyUnmasker {
   ) {}
 
   start(): void {
-    CSS.highlights.set(HIGHLIGHT_NAME, this.restored);
-    const style = document.createElement('style');
-    style.textContent = HIGHLIGHT_STYLE;
-    document.head.append(style);
-
+    this.installHighlight();
     new MutationObserver((records) => records.forEach((r) => this.onMutation(r))).observe(document.body, {
       subtree: true,
       childList: true,
@@ -47,11 +44,24 @@ export class ReplyUnmasker {
     if (!original || !this.vault.containsPlaceholder(original) || this.page.isInsideAnyEditable(node)) return;
     const { text, restoredSpans } = this.vault.unmaskWithSpans(original);
     node.nodeValue = text;
+    if (!this.restored) return;
     for (const span of restoredSpans) {
       const range = new Range();
       range.setStart(node, span.start);
       range.setEnd(node, span.end);
       this.restored.add(range);
+    }
+  }
+
+  private installHighlight(): void {
+    if (!this.restored) return console.warn('[Blackout] CSS Highlight API unavailable; restored values will not be highlighted.');
+    try {
+      CSS.highlights.set(HIGHLIGHT_NAME, this.restored);
+      const style = document.createElement('style');
+      style.textContent = HIGHLIGHT_STYLE;
+      document.head.append(style);
+    } catch (e) {
+      console.warn('[Blackout] could not install highlight; unmasking still works.', e);
     }
   }
 }

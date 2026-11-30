@@ -32,7 +32,7 @@ class AiHost {
   }
 }
 
-const DEFAULT_CLOUD_MODEL = 'gemini-3.5-flash';
+const DEFAULT_CLOUD_MODEL = 'gemini-3.5-flash-lite';
 
 /** Startup failures (e.g. a build without .env) are reported per request instead of leaving callers hanging. */
 function createHost(): AiHost | Error {

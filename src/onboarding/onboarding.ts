@@ -23,6 +23,7 @@ class OnboardingPage {
     try {
       await this.detector.prepare((fraction) => this.show(`Downloading Gemini Nano… ${Math.round(fraction * 100)}%`, 'pending'));
       this.button.textContent = 'On-device detection is on';
+      this.button.dataset.done = '';
       this.show('Open Gemini, ChatGPT or Claude and type as usual.', 'ok');
     } catch (e) {
       this.button.disabled = false;

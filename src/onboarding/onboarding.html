@@ -34,22 +34,28 @@
       h1 .quiet { color: var(--muted); }
       .lede { color: var(--muted); margin: 0 0 32px; }
 
-      button { font-family: inherit; font-size: 16px; font-weight: 600; line-height: 1; color: #fff; background: var(--indigo);
-               border: 0; border-radius: 10px; padding: 15px 22px; cursor: pointer; }
-      button:hover:not(:disabled) { background: var(--ink); }
-      button:focus-visible { outline: 3px solid var(--rule); outline-offset: 3px; }
-      button:disabled { opacity: .6; cursor: progress; }
+      button { font-family: inherit; font-size: 17px; font-weight: 600; line-height: 1; color: #fff; background: var(--indigo);
+               border: 0; border-radius: 999px; padding: 20px 36px; min-width: 300px; cursor: pointer;
+               box-shadow: 0 8px 24px rgba(46, 35, 145, .22), inset 0 1px 0 rgba(255, 255, 255, .18);
+               transition: transform .15s ease, box-shadow .15s ease, background .15s ease; }
+      button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 12px 30px rgba(46, 35, 145, .3), inset 0 1px 0 rgba(255, 255, 255, .18); }
+      button:active:not(:disabled) { transform: translateY(0); box-shadow: 0 4px 12px rgba(46, 35, 145, .25); }
+      button:focus-visible { outline: 3px solid var(--rule); outline-offset: 4px; }
+      button:disabled { opacity: .65; cursor: progress; }
+      button[data-done] { background: var(--restored); box-shadow: 0 8px 24px rgba(30, 127, 85, .2); cursor: default; }
 
-      /* Fixed slot: messages of any length never move the rest of the page. */
-      #status { height: 3.2em; margin: 16px auto 0; max-width: 30em; font-size: 14.5px; line-height: 1.6; color: var(--muted);
-                opacity: 0; transition: opacity .2s; }
-      #status:not(:empty) { opacity: 1; }
-      #status[data-tone="ok"] { color: var(--restored); font-weight: 600; }
-      #status[data-tone="error"] { color: var(--error); }
+      /* A notice pinned above the footer, so messages never crowd the button or shift the layout. */
+      #status { position: fixed; left: 50%; bottom: 64px; transform: translate(-50%, 8px); margin: 0; max-width: min(520px, calc(100vw - 32px));
+                padding: 12px 18px; border-radius: 14px; font-size: 14.5px; line-height: 1.5; text-align: center;
+                background: #fff; color: var(--ink); border: 1px solid var(--rule); box-shadow: 0 10px 30px rgba(23, 18, 61, .08);
+                opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; }
+      #status:not(:empty) { opacity: 1; transform: translate(-50%, 0); }
+      #status[data-tone="ok"] { border-color: #bfe5d2; color: var(--restored); }
+      #status[data-tone="error"] { border-color: #f0c9c0; color: var(--error); }
 
       footer { position: fixed; left: 0; right: 0; bottom: 20px; text-align: center; font-size: 13.5px; color: var(--muted); }
 
-      @media (prefers-reduced-motion: reduce) { #status { transition: none; } }
+      @media (prefers-reduced-motion: reduce) { #status, button { transition: none; } }
     </style>
   </head>
   <body>

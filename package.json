@@ -1,7 +1,7 @@
 {
   "name": "blackout",
   "version": "0.1.0",
-  "description": "Stops private data from leaking into AI chatbots, on-device with Gemini Nano",
+  "description": "Masks private details before a prompt reaches an AI chatbot; checks on-device with Gemini Nano via Firebase AI Logic",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
